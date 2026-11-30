@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "sophisticatedbackpacks",
+  "version": "${version}",
+  "name": "Sophisticated Backpacks",
+  "description": "Fancy and functional backpacks.\n\nUnofficial Fabric 26.1.2 port, published with the author's permission for a private modpack.",
+  "authors": ["P3pp3rF1y"],
+  "contact": {
+    "sources": "https://github.com/P3pp3rF1y/SophisticatedBackpacks",
+    "issues": "https://github.com/P3pp3rF1y/SophisticatedBackpacks/issues"
+  },
+  "license": "All Rights Reserved",
+  "icon": "logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks"],
+    "client": ["net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacksClient"]
+  },
+  "accessWidener": "sophisticatedbackpacks.accesswidener",
+  "mixins": [
+    "sophisticatedbackpacks.mixins.json"
+  ],
+  "depends": {
+    "minecraft": "${minecraft_version}",
+    "fabricloader": ">=${fabric_loader_version}",
+    "fabric-api": ">=${fabric_api_version}",
+    "forgeconfigapiport": ">=${forgeconfigapiport_version}",
+    "sophisticatedcore": ">=${sc_version}",
+    "java": ">=25"
+  },
+  "suggests": { "jei": "*", "trinkets": "*" }
+}

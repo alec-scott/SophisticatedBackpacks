@@ -141,6 +141,25 @@ Compat code is only reached through `CompatRegistry`'s factory lambdas, so a com
   runs at the end of the tick (Core `DeferredServerTasks`). Core had the same problem for its controller block entities
   and the same unload problem (`BLOCK_ENTITY_UNLOAD` also fires for removed block entities); both are fixed in Core.
 - 2026-11-30: chest loot injection checked on the test server (`/loot spawn` of `chests/spawn_bonus_chest` gives a backpack).
+- 2026-11-30: server-side checks on the dedicated test server (Core, Backpacks, Create integration, Create Fly, Extra Utilities Reborn,
+  Trinkets), no player. Backpacks were made with `/sb template dynamic` (upgrades with their data components in the item
+  argument), dropped over a hopper into a dispenser and placed by it.
+  - Lava for the Ender Quarry works: backpack with a tank upgrade, a pump upgrade (input, "interact with world") and a pump upgrade
+    (output, "interact with fluid handlers") next to a Magma Generator next to an Ender Quarry. The input pump drew lava source
+    blocks within 3 blocks into the tank, the output pump moved up to 1000+ mB per pass into the generator's `fluidTank`, the
+    generator powered the quarry and a second backpack at the quarry's north side received the 5 diamonds. Another backpack with a
+    pump (input, handlers) took lava out of a backpack tank through `FluidStorage.SIDED`.
+  - All six tiers place (27, 45, 54, 81, 108, 120 slots; 1, 1, 2, 3, 5, 7 upgrade slots), keep their contents, uuid and upgrades
+    when broken and placed again. Placed backpack upgrades checked: magnet, void (filter, always), filter, tank (xp from the
+    magnet), battery (charged by a creative energy source), stack upgrade (comparator 7 instead of 14), auto smelting / smoking /
+    blasting, advanced compacting, everlasting (survives TNT, the control did not). Hopper, Create chute in and out; recipes
+    through a crafter (tier up keeps the uuid and upgrades, dye); mobs with backpacks (finalize spawn, loot tables, jukebox);
+    chest loot injection; `/sb` commands; restart persistence; no errors in the logs.
+  - Two bugs in Core were found and fixed (recipe cache level on a dedicated server, `StackItemAccess`), see its PORTING-26.1.md.
+  - Notes: an Ender Quarry hands items to its neighbours in the order down, up, north, south, west, east, and the Magma Generator
+    accepts any item in its slot, so a backpack must not be after the generator in that order. Create funnels did not extract even from
+    a vanilla chest on this server, and the Create mechanical pump got no rotation from a creative motor or shaft in any orientation, so
+    neither was usable as a test of the backpack. Upgrade count limits (`maxUpgradesPerStorage`) are only enforced by the menu slots.
 - Not done: no client was started (never touched by this port). Everything client side compiles but was not run: models
   and the block state model with the tanks and battery, item model and tints, the worn layer, block entity renderer,
   keybinds, tooltips, screens, upgrade tabs, JEI and REI.

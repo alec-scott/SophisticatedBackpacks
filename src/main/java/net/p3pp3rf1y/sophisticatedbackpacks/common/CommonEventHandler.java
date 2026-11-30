@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -54,6 +55,7 @@ import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import net.p3pp3rf1y.sophisticatedcore.port.net.ClientPacketDistributor;
 import net.p3pp3rf1y.sophisticatedcore.port.event.PortEvents;
+import net.p3pp3rf1y.sophisticatedcore.port.server.DeferredServerTasks;
 import net.p3pp3rf1y.sophisticatedbackpacks.util.EntityPersistentData;
 import net.p3pp3rf1y.sophisticatedcore.port.net.PacketDistributor;
 import net.p3pp3rf1y.sophisticatedcore.port.transfer.item.ItemResource;
@@ -121,13 +123,20 @@ public class CommonEventHandler {
 		ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
 			if (blockEntity instanceof BackpackBlockEntity backpackBlockEntity) {
 				backpackBlockEntity.onLoad();
+				// the chunk is still loading here, looking at the neighbouring blocks for a controller could wait for it forever
+				DeferredServerTasks.defer(() -> {
+					if (!backpackBlockEntity.isRemoved()) {
+						backpackBlockEntity.registerWithControllerAfterLoad();
+					}
+				});
 			}
 		});
-		ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((blockEntity, level) -> {
+		// NeoForge BlockEntity#onChunkUnloaded: Fabric BLOCK_ENTITY_UNLOAD also fires when a block entity is removed, the chunk unload event is the equivalent
+		ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> chunk.getBlockEntities().values().forEach(blockEntity -> {
 			if (blockEntity instanceof BackpackBlockEntity backpackBlockEntity) {
 				backpackBlockEntity.onChunkUnloaded();
 			}
-		});
+		}));
 		PlayerPickItemEvents.BLOCK.register(this::onPickBlock);
 		registerLootInjection();
 	}

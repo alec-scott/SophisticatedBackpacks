@@ -188,6 +188,10 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 		if (level != null && level.isClientSide()) {
 			WorldHelper.notifyBlockUpdate(this);
 		}
+	}
+
+	/** The part of NeoForge onLoad that looks at the neighbouring blocks, on the server it must not run while the chunk is loading (see DeferredServerTasks). */
+	public void registerWithControllerAfterLoad() {
 		registerWithControllerOnLoad();
 	}
 

@@ -90,11 +90,7 @@ public class ClientEventHandler {
 		ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
 			if (blockEntity instanceof net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity backpackBlockEntity) {
 				backpackBlockEntity.onLoad();
-			}
-		});
-		ClientBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((blockEntity, level) -> {
-			if (blockEntity instanceof net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity backpackBlockEntity) {
-				backpackBlockEntity.onChunkUnloaded();
+				backpackBlockEntity.registerWithControllerAfterLoad();
 			}
 		});
 	}

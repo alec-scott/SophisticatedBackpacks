@@ -1,7 +1,15 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.p3pp3rf1y.sophisticatedcore.port.client.ContextKeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -13,16 +21,10 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.client.settings.IKeyConflictContext;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
-import net.neoforged.neoforge.client.settings.KeyModifier;
-import net.neoforged.neoforge.common.NeoForge;
+import net.p3pp3rf1y.sophisticatedcore.port.net.ClientPacketDistributor;
+import net.p3pp3rf1y.sophisticatedcore.port.client.settings.IKeyConflictContext;
+import net.p3pp3rf1y.sophisticatedcore.port.client.settings.KeyConflictContext;
+import net.p3pp3rf1y.sophisticatedcore.port.client.settings.KeyModifier;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackScreen;
@@ -34,7 +36,7 @@ import net.p3pp3rf1y.sophisticatedcore.util.CapabilityHelper;
 import java.util.Map;
 import java.util.Optional;
 
-import static net.neoforged.neoforge.client.settings.KeyConflictContext.GUI;
+import static net.p3pp3rf1y.sophisticatedcore.port.client.settings.KeyConflictContext.GUI;
 
 public class KeybindHandler {
 	private KeybindHandler() {
@@ -48,65 +50,66 @@ public class KeybindHandler {
 	private static final int CHEST_SLOT_INDEX = 38;
 	private static final int OFFHAND_SLOT_INDEX = 40;
 	private static final KeyMapping.Category SOPHISTICATEDBACKPACKS_CATEGORY = new KeyMapping.Category(SophisticatedBackpacks.getIdentifier("main"));
-	public static final KeyMapping BACKPACK_TOGGLE_UPGRADE_5 = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_5"),
+	public static final ContextKeyMapping BACKPACK_TOGGLE_UPGRADE_5 = new ContextKeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_5"),
 			KeyConflictContext.UNIVERSAL, InputConstants.Type.KEYSYM.getOrCreate(KEY_UNKNOWN), SOPHISTICATEDBACKPACKS_CATEGORY);
-	public static final KeyMapping BACKPACK_TOGGLE_UPGRADE_4 = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_4"),
+	public static final ContextKeyMapping BACKPACK_TOGGLE_UPGRADE_4 = new ContextKeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_4"),
 			KeyConflictContext.UNIVERSAL, InputConstants.Type.KEYSYM.getOrCreate(KEY_UNKNOWN), SOPHISTICATEDBACKPACKS_CATEGORY);
-	public static final KeyMapping BACKPACK_TOGGLE_UPGRADE_3 = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_3"),
+	public static final ContextKeyMapping BACKPACK_TOGGLE_UPGRADE_3 = new ContextKeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_3"),
 			KeyConflictContext.UNIVERSAL, InputConstants.Type.KEYSYM.getOrCreate(KEY_UNKNOWN), SOPHISTICATEDBACKPACKS_CATEGORY);
-	public static final KeyMapping BACKPACK_TOGGLE_UPGRADE_2 = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_2"),
+	public static final ContextKeyMapping BACKPACK_TOGGLE_UPGRADE_2 = new ContextKeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_2"),
 			KeyConflictContext.UNIVERSAL, KeyModifier.ALT, InputConstants.Type.KEYSYM.getOrCreate(KEY_X), SOPHISTICATEDBACKPACKS_CATEGORY);
-	public static final KeyMapping BACKPACK_TOGGLE_UPGRADE_1 = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_1"),
+	public static final ContextKeyMapping BACKPACK_TOGGLE_UPGRADE_1 = new ContextKeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("toggle_upgrade_1"),
 			KeyConflictContext.UNIVERSAL, KeyModifier.ALT, InputConstants.Type.KEYSYM.getOrCreate(KEY_Z), SOPHISTICATEDBACKPACKS_CATEGORY);
 
-	public static final Map<Integer, KeyMapping> UPGRADE_SLOT_TOGGLE_KEYBINDS = Map.of(0, BACKPACK_TOGGLE_UPGRADE_1, 1, BACKPACK_TOGGLE_UPGRADE_2, 2,
+	public static final Map<Integer, ContextKeyMapping> UPGRADE_SLOT_TOGGLE_KEYBINDS = Map.of(0, BACKPACK_TOGGLE_UPGRADE_1, 1, BACKPACK_TOGGLE_UPGRADE_2, 2,
 			BACKPACK_TOGGLE_UPGRADE_3, 3, BACKPACK_TOGGLE_UPGRADE_4, 4, BACKPACK_TOGGLE_UPGRADE_5);
-	public static final KeyMapping TOOL_SWAP_KEYBIND = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("tool_swap"), KeyConflictContext.IN_GAME,
+	public static final ContextKeyMapping TOOL_SWAP_KEYBIND = new ContextKeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("tool_swap"), KeyConflictContext.IN_GAME,
 			InputConstants.Type.KEYSYM.getOrCreate(KEY_UNKNOWN), SOPHISTICATEDBACKPACKS_CATEGORY);
-	public static final KeyMapping INVENTORY_INTERACTION_KEYBIND = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("inventory_interaction"),
+	public static final ContextKeyMapping INVENTORY_INTERACTION_KEYBIND = new ContextKeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("inventory_interaction"),
 			KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM.getOrCreate(KEY_C), SOPHISTICATEDBACKPACKS_CATEGORY);
-	public static final KeyMapping BACKPACK_OPEN_KEYBIND = new KeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("open_backpack"),
+	public static final ContextKeyMapping BACKPACK_OPEN_KEYBIND = new ContextKeyMapping(BackpackTranslationHelper.INSTANCE.translKeybind("open_backpack"),
 			BackpackKeyConflictContext.INSTANCE, InputConstants.Type.KEYSYM.getOrCreate(KEY_B), SOPHISTICATEDBACKPACKS_CATEGORY);
 
 	public static void register() {
-		IEventBus eventBus = NeoForge.EVENT_BUS;
-		eventBus.addListener(EventPriority.HIGH, KeybindHandler::handleKeyInputEvent);
-		eventBus.addListener(EventPriority.HIGH, KeybindHandler::handleGuiMouseKeyPress);
-		eventBus.addListener(EventPriority.HIGH, KeybindHandler::handleGuiKeyPress);
+		registerKeyMappings();
+		// NeoForge registered these at EventPriority.HIGH: the screen events are registered per screen before it is initialized
+		ScreenEvents.BEFORE_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
+			ScreenKeyboardEvents.allowKeyPress(screen).register(KeybindHandler::allowGuiKeyPress);
+			ScreenMouseEvents.allowMouseClick(screen).register(KeybindHandler::allowGuiMouseKeyPress);
+		});
+		ClientTickEvents.END_CLIENT_TICK.register(client -> handleKeyInputEvent());
 	}
 
-	public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
-		event.registerCategory(SOPHISTICATEDBACKPACKS_CATEGORY);
-		event.register(BACKPACK_OPEN_KEYBIND);
-		event.register(INVENTORY_INTERACTION_KEYBIND);
-		event.register(TOOL_SWAP_KEYBIND);
-		UPGRADE_SLOT_TOGGLE_KEYBINDS.forEach((slot, keybind) -> event.register(keybind));
+	private static void registerKeyMappings() {
+		KeyMappingHelper.registerKeyMapping(BACKPACK_OPEN_KEYBIND);
+		KeyMappingHelper.registerKeyMapping(INVENTORY_INTERACTION_KEYBIND);
+		KeyMappingHelper.registerKeyMapping(TOOL_SWAP_KEYBIND);
+		UPGRADE_SLOT_TOGGLE_KEYBINDS.forEach((slot, keybind) -> KeyMappingHelper.registerKeyMapping(keybind));
 	}
 
-	public static void handleGuiKeyPress(ScreenEvent.KeyPressed.Pre event) {
-		InputConstants.Key key = InputConstants.getKey(event.getKeyEvent());
-		if (BACKPACK_OPEN_KEYBIND.isActiveAndMatches(key) && sendBackpackOpenOrCloseMessage()) {
-			event.setCanceled(true);
-		}
+	/** NeoForge ScreenEvent.KeyPressed.Pre: returns false to cancel (consume) the key press. */
+	private static boolean allowGuiKeyPress(Screen screen, KeyEvent event) {
+		InputConstants.Key key = InputConstants.getKey(event);
+		return !(BACKPACK_OPEN_KEYBIND.isActiveAndMatches(key) && sendBackpackOpenOrCloseMessage());
 	}
 
-	public static void handleGuiMouseKeyPress(ScreenEvent.MouseButtonPressed.Pre event) {
-		InputConstants.Key input = InputConstants.Type.MOUSE.getOrCreate(event.getButton());
-		if (BACKPACK_OPEN_KEYBIND.isActiveAndMatches(input) && sendBackpackOpenOrCloseMessage()) {
-			event.setCanceled(true);
-		}
+	/** NeoForge ScreenEvent.MouseButtonPressed.Pre: returns false to cancel (consume) the click. */
+	private static boolean allowGuiMouseKeyPress(Screen screen, MouseButtonEvent event) {
+		InputConstants.Key input = InputConstants.Type.MOUSE.getOrCreate(event.button());
+		return !(BACKPACK_OPEN_KEYBIND.isActiveAndMatches(input) && sendBackpackOpenOrCloseMessage());
 	}
 
-	public static void handleKeyInputEvent(ClientTickEvent.Post event) {
-		if (BACKPACK_OPEN_KEYBIND.consumeClick()) {
+	private static void handleKeyInputEvent() {
+
+		if (BACKPACK_OPEN_KEYBIND.consumeContextClick()) {
 			sendBackpackOpenOrCloseMessage();
-		} else if (INVENTORY_INTERACTION_KEYBIND.consumeClick()) {
+		} else if (INVENTORY_INTERACTION_KEYBIND.consumeContextClick()) {
 			sendInteractWithInventoryMessage();
-		} else if (TOOL_SWAP_KEYBIND.consumeClick()) {
+		} else if (TOOL_SWAP_KEYBIND.consumeContextClick()) {
 			sendToolSwapMessage();
 		} else {
-			for (Map.Entry<Integer, KeyMapping> slotKeybind : UPGRADE_SLOT_TOGGLE_KEYBINDS.entrySet()) {
-				if (slotKeybind.getValue().consumeClick()) {
+			for (Map.Entry<Integer, ContextKeyMapping> slotKeybind : UPGRADE_SLOT_TOGGLE_KEYBINDS.entrySet()) {
+				if (slotKeybind.getValue().consumeContextClick()) {
 					ClientPacketDistributor.sendToServer(new UpgradeTogglePayload(slotKeybind.getKey()));
 				}
 			}
@@ -159,13 +162,13 @@ public class KeybindHandler {
 
 		Screen screen = Minecraft.getInstance().screen;
 		if (screen instanceof AbstractContainerScreen<?> containerScreen) {
-			Slot slot = containerScreen.getSlotUnderMouse();
+			Slot slot = containerScreen.hoveredSlot;
 
 			if (slot != null && slot.container instanceof Inventory) {
-				Optional<String> handlerName = getPlayerInventoryHandlerName(slot.getSlotIndex());
+				Optional<String> handlerName = getPlayerInventoryHandlerName(slot.getContainerSlot());
 
 				if (handlerName.isPresent() && slot.getItem().getItem() instanceof BackpackItem) {
-					ClientPacketDistributor.sendToServer(new BackpackOpenPayload(slot.getSlotIndex(), "", handlerName.get()));
+					ClientPacketDistributor.sendToServer(new BackpackOpenPayload(slot.getContainerSlot(), "", handlerName.get()));
 					return true;
 				}
 			}

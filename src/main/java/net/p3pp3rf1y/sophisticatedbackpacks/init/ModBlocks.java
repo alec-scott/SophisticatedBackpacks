@@ -1,16 +1,17 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.init;
 
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.registries.DeferredRegister;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlock;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackBlockEntity;
+import net.p3pp3rf1y.sophisticatedcore.port.capabilities.Capabilities;
+import net.p3pp3rf1y.sophisticatedcore.port.capabilities.RegisterCapabilitiesEvent;
+import net.p3pp3rf1y.sophisticatedcore.port.registry.DeferredRegister;
 
 import java.util.function.Supplier;
 
@@ -32,17 +33,20 @@ public class ModBlocks {
 
 	@SuppressWarnings("ConstantConditions") // no datafixer type needed
 	public static final Supplier<BlockEntityType<BackpackBlockEntity>> BACKPACK_TILE_TYPE = BLOCK_ENTITY_TYPES.register("backpack",
-			() -> new BlockEntityType<>(BackpackBlockEntity::new, BACKPACK.get(), COPPER_BACKPACK.get(), IRON_BACKPACK.get(), GOLD_BACKPACK.get(),
-					DIAMOND_BACKPACK.get(), NETHERITE_BACKPACK.get()));
+			() -> FabricBlockEntityTypeBuilder.<BackpackBlockEntity>create(BackpackBlockEntity::new, BACKPACK.get(), COPPER_BACKPACK.get(), IRON_BACKPACK.get(),
+					GOLD_BACKPACK.get(), DIAMOND_BACKPACK.get(), NETHERITE_BACKPACK.get()).build());
 
-	public static void registerHandlers(IEventBus modBus) {
-		BLOCKS.register(modBus);
-		BLOCK_ENTITY_TYPES.register(modBus);
-		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, BackpackBlock::playerInteract);
-		modBus.addListener(ModBlocks::registerCapabilities);
+	public static void register() {
+		// touching this class registers the blocks and the block entity type
+		// NeoForge registered this at EventPriority.LOWEST: run after the other (default phase) interaction handlers
+		Identifier lastPhase = SophisticatedBackpacks.getIdentifier("last");
+		UseBlockCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, lastPhase);
+		UseBlockCallback.EVENT.register(lastPhase, BackpackBlock::playerInteract);
+		registerCapabilities();
 	}
 
-	private static void registerCapabilities(RegisterCapabilitiesEvent event) {
+	private static void registerCapabilities() {
+		RegisterCapabilitiesEvent event = new RegisterCapabilitiesEvent();
 		event.registerBlockEntity(Capabilities.Item.BLOCK, BACKPACK_TILE_TYPE.get(), BackpackBlockEntity::getExternalItemHandler);
 		event.registerBlockEntity(Capabilities.Fluid.BLOCK, BACKPACK_TILE_TYPE.get(), BackpackBlockEntity::getExternalFluidHandler);
 		event.registerBlockEntity(Capabilities.Energy.BLOCK, BACKPACK_TILE_TYPE.get(), BackpackBlockEntity::getExternalEnergyHandler);

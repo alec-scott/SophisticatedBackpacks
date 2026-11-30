@@ -1,9 +1,9 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.upgrades.inception;
 
-import net.neoforged.neoforge.transfer.EmptyResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.EmptyResourceHandler;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.ResourceHandler;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.fluid.FluidResource;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.transaction.TransactionContext;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageFluidHandler;
 import net.p3pp3rf1y.sophisticatedcore.api.IStorageWrapper;
 import org.jspecify.annotations.Nullable;

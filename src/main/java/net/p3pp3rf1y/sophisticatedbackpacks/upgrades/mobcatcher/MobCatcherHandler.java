@@ -27,8 +27,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalEntityTypeTags;
+import net.p3pp3rf1y.sophisticatedcore.port.net.PacketDistributor;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageHostWrapper;
@@ -124,7 +124,7 @@ public class MobCatcherHandler {
 		if (entity instanceof EnderDragon || entity instanceof WitherBoss) {
 			return Optional.of(Component.translatable("gui.sophisticatedbackpacks.status.mob_catcher_boss_blocked"));
 		}
-		if (entity.getType().builtInRegistryHolder().is(Tags.EntityTypes.CAPTURING_NOT_SUPPORTED)) {
+		if (entity.getType().builtInRegistryHolder().is(ConventionalEntityTypeTags.CAPTURING_NOT_SUPPORTED)) {
 			return Optional.of(Component.translatable("gui.sophisticatedbackpacks.status.mob_catcher_blocklisted"));
 		}
 		if (entity.isPassenger() || entity.isVehicle()) {

@@ -180,7 +180,7 @@ public class LinkedStorageBackpackWrapper implements IBackpackWrapper {
 	}
 
 	@Override
-	public Optional<net.neoforged.neoforge.transfer.energy.EnergyHandler> getEnergyHandler() {
+	public Optional<net.p3pp3rf1y.sophisticatedcore.port.transfer.energy.EnergyHandler> getEnergyHandler() {
 		return canonicalHost.getEnergyHandler();
 	}
 
@@ -344,7 +344,7 @@ public class LinkedStorageBackpackWrapper implements IBackpackWrapper {
 	}
 
 	@Override
-	public Optional<net.neoforged.neoforge.transfer.ResourceHandler<net.neoforged.neoforge.transfer.fluid.FluidResource>> getItemFluidHandler() {
+	public Optional<net.p3pp3rf1y.sophisticatedcore.port.transfer.ResourceHandler<net.p3pp3rf1y.sophisticatedcore.port.transfer.fluid.FluidResource>> getItemFluidHandler() {
 		return canonicalHost.getFluidHandler().map(handler -> handler);
 	}
 
@@ -397,7 +397,7 @@ public class LinkedStorageBackpackWrapper implements IBackpackWrapper {
 			}
 			renderDataChanged = true;
 		}
-		RenderData physicalRenderData = physicalBackpack.getBackpack().get(ModCoreDataComponents.RENDER_DATA.get());
+		RenderData physicalRenderData = physicalBackpack.getBackpack().get(ModCoreDataComponents.RENDER_DATA);
 		if (!canonicalRenderData.equals(physicalRenderData)) {
 			physicalBackpack.getBackpack().set(ModCoreDataComponents.RENDER_DATA, canonicalRenderData.copy());
 			renderDataChanged = true;

@@ -6,8 +6,9 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
-import net.minecraft.util.profiling.ProfilerFiller;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import org.apache.commons.io.IOUtils;
 
@@ -15,6 +16,8 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 
 public class DatapackBackpackTemplateManager {
 	private DatapackBackpackTemplateManager() {
@@ -34,7 +37,7 @@ public class DatapackBackpackTemplateManager {
 		return Optional.ofNullable(TEMPLATES.get(templateName));
 	}
 
-	public static class Loader extends SimplePreparableReloadListener<Map<Identifier, BackpackTemplate>> {
+	public static class Loader implements PreparableReloadListener {
 		public static final Identifier KEY = SophisticatedBackpacks.getIdentifier("template_loader");
 		public static final Loader INSTANCE = new Loader();
 		private static final String DIRECTORY = "sophisticatedbackpacks_templates";
@@ -44,8 +47,16 @@ public class DatapackBackpackTemplateManager {
 		private Loader() {
 		}
 
+		// stand-in for SimplePreparableReloadListener with the registry lookup of the reload (NeoForge ContextAwareReloadListener#getRegistryLookup)
 		@Override
-		protected Map<Identifier, BackpackTemplate> prepare(ResourceManager resourceManager, ProfilerFiller profiler) {
+		public CompletableFuture<Void> reload(SharedState sharedState, Executor backgroundExecutor, PreparationBarrier barrier, Executor gameExecutor) {
+			HolderLookup.Provider registryLookup = sharedState.get(ResourceLoader.REGISTRY_LOOKUP_KEY);
+			ResourceManager resourceManager = sharedState.resourceManager();
+			return CompletableFuture.supplyAsync(() -> prepare(resourceManager, registryLookup), backgroundExecutor).thenCompose(barrier::wait)
+					.thenAcceptAsync(this::apply, gameExecutor);
+		}
+
+		protected Map<Identifier, BackpackTemplate> prepare(ResourceManager resourceManager, HolderLookup.Provider registryLookup) {
 			Map<Identifier, BackpackTemplate> map = Maps.newHashMap();
 			int i = DIRECTORY.length() + 1;
 
@@ -59,7 +70,7 @@ public class DatapackBackpackTemplateManager {
 					String fileContents = IOUtils.toString(reader);
 
 					BackpackTemplate template = BackpackTemplate.CODEC
-							.decode(getRegistryLookup().createSerializationContext(NbtOps.INSTANCE), TagParser.parseCompoundFully(fileContents)).getOrThrow()
+							.decode(registryLookup.createSerializationContext(NbtOps.INSTANCE), TagParser.parseCompoundFully(fileContents)).getOrThrow()
 							.getFirst();
 					if (map.put(identifierWithoutSuffix, template) != null) {
 						throw new IllegalStateException("Duplicate data file ignored with ID " + identifierWithoutSuffix);
@@ -72,8 +83,7 @@ public class DatapackBackpackTemplateManager {
 			return map;
 		}
 
-		@Override
-		protected void apply(Map<Identifier, BackpackTemplate> templates, ResourceManager resourceManager, ProfilerFiller profiler) {
+		protected void apply(Map<Identifier, BackpackTemplate> templates) {
 			templates.forEach(DatapackBackpackTemplateManager::putBackpackTemplate);
 		}
 	}

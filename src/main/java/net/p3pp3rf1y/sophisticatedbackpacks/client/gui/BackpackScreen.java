@@ -7,7 +7,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.p3pp3rf1y.sophisticatedcore.port.net.ClientPacketDistributor;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.KeybindHandler;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
@@ -36,8 +36,8 @@ public class BackpackScreen extends StorageScreenBase<BackpackContainer> impleme
 			}
 			if (getMenu().isFirstLevelStorage() && (event.key() == 256 || mouseNotOverBackpack())) {
 				if (getMenu().getBackpackContext().wasOpenFromInventory()) {
-					getMinecraft().player.closeContainer();
-					getMinecraft().setScreen(new InventoryScreen(getMinecraft().player));
+					Minecraft.getInstance().player.closeContainer();
+					Minecraft.getInstance().setScreen(new InventoryScreen(Minecraft.getInstance().player));
 				} else {
 					onClose();
 				}
@@ -51,7 +51,7 @@ public class BackpackScreen extends StorageScreenBase<BackpackContainer> impleme
 	}
 
 	private boolean mouseNotOverBackpack() {
-		Slot selectedSlot = getSlotUnderMouse();
+		Slot selectedSlot = hoveredSlot;
 		return selectedSlot == null || !(selectedSlot.getItem().getItem() instanceof BackpackItem);
 	}
 

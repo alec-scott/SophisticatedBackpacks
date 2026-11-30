@@ -62,10 +62,10 @@ class BackpackLegacyRegressionTest {
 	void inventoryTickCompletesDeliveredTierUpgradeOnceAndRemovesMarkers() {
 		UUID operationId = UUID.randomUUID();
 		ItemStack delivered = new ItemStack(ModItems.DIAMOND_BACKPACK.get());
-		delivered.set(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get(), 9);
-		delivered.set(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get(), 81);
-		delivered.set(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get(), 4);
-		delivered.set(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get(), operationId);
+		delivered.set(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS, 9);
+		delivered.set(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS, 81);
+		delivered.set(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS, 4);
+		delivered.set(ModDataComponents.TIER_UPGRADE_OPERATION_ID, operationId);
 		Player player = Mockito.mock(Player.class);
 		Inventory inventory = new Inventory(player, Mockito.mock(EntityEquipment.class));
 		inventory.getNonEquipmentItems().set(0, delivered);
@@ -102,9 +102,9 @@ class BackpackLegacyRegressionTest {
 		}
 
 		Mockito.verify(wrapper).applyInventoryLayout(fitResult, 12);
-		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get()));
-		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get()));
-		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get()));
-		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get()));
+		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS));
+		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS));
+		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS));
+		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID));
 	}
 }

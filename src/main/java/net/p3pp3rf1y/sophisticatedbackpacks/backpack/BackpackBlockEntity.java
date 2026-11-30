@@ -4,7 +4,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -17,12 +16,12 @@ import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.transfer.EmptyResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.energy.EmptyEnergyHandler;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.EmptyResourceHandler;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.ResourceHandler;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.energy.EmptyEnergyHandler;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.energy.EnergyHandler;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.fluid.FluidResource;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.item.ItemResource;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageEndpointAdapter;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageResolver;
@@ -178,9 +177,8 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 		WorldHelper.notifyBlockUpdate(this);
 	}
 
-	@Override
+	// NeoForge BlockEntity#onLoad, called through Fabric BLOCK_ENTITY_LOAD events (see CommonEventHandler and ClientEventHandler)
 	public void onLoad() {
-		super.onLoad();
 		if (pendingLoadedBackpack != null) {
 			setBackpack(pendingLoadedBackpack);
 		} else if (level != null && backpackWrapper != IBackpackWrapper.Noop.INSTANCE && backpackWrapper.getBackpack().getItem() instanceof BackpackItem) {
@@ -226,8 +224,8 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 		return ClientboundBlockEntityDataPacket.create(this);
 	}
 
-	@Override
-	public void onDataPacket(Connection net, ValueInput in) {
+	// NeoForge IBlockEntityExtension#onDataPacket, called from MixinClientPacketListener after the vanilla handling of the update packet
+	public void onDataPacket(ValueInput in) {
 		setBackpackFrom(in);
 		if (in.getBooleanOr("updateBlockRender", false)) {
 			WorldHelper.notifyBlockUpdate(this);
@@ -309,7 +307,6 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 	}
 
 	private void invalidateHandlers() {
-		invalidateCapabilities();
 		externalItemHandler = null;
 		externalFluidHandler = null;
 		externalEnergyHandler = null;
@@ -486,9 +483,8 @@ public class BackpackBlockEntity extends BlockEntity implements IControllableSto
 		}
 	}
 
-	@Override
+	// NeoForge BlockEntity#onChunkUnloaded, called through the Fabric BLOCK_ENTITY_UNLOAD event (also fires when the block entity is removed)
 	public void onChunkUnloaded() {
-		super.onChunkUnloaded();
 		chunkBeingUnloaded = true;
 		if (level instanceof ServerLevel serverLevel) {
 			unloadFromController();

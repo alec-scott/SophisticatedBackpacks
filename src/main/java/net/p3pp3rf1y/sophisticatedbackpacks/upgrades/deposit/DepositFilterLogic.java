@@ -5,9 +5,8 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.ResourceHandler;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.item.ItemResource;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModDataComponents;
 import net.p3pp3rf1y.sophisticatedcore.inventory.ItemStackKey;
 import net.p3pp3rf1y.sophisticatedcore.upgrades.FilterAttributes;
@@ -23,7 +22,7 @@ public class DepositFilterLogic extends FilterLogic {
 	private Set<ItemStackKey> inventoryFilterStacks = new HashSet<>();
 
 	public DepositFilterLogic(ItemStack upgrade, Consumer<ItemStack> saveHandler, int filterSlotCount,
-			DeferredHolder<DataComponentType<?>, DataComponentType<FilterAttributes>> contentsComponent) {
+			DataComponentType<FilterAttributes> contentsComponent) {
 		super(upgrade, saveHandler, filterSlotCount, contentsComponent);
 	}
 

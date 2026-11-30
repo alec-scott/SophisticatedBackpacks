@@ -104,20 +104,20 @@ class BackpackUpgradeRecipeTest {
 			BackpackUpgradeRecipe.prepareInventoryLayout(source, result, ModItems.DIAMOND_BACKPACK.get());
 			wrappers.verifyNoInteractions();
 		}
-		assertFalse(source.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get()));
-		assertEquals(9, result.get(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get()));
-		assertEquals(ModItems.GOLD_BACKPACK.get().getNumberOfSlots(), result.get(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get()));
-		assertEquals(ModItems.GOLD_BACKPACK.get().getNumberOfUpgradeSlots(), result.get(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get()));
-		assertTrue(result.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get()));
+		assertFalse(source.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS));
+		assertEquals(9, result.get(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS));
+		assertEquals(ModItems.GOLD_BACKPACK.get().getNumberOfSlots(), result.get(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS));
+		assertEquals(ModItems.GOLD_BACKPACK.get().getNumberOfUpgradeSlots(), result.get(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS));
+		assertTrue(result.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID));
 		assertTrue(
-				new TypedDataComponent<>(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get(), result.get(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get()))
+				new TypedDataComponent<>(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS, result.get(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS))
 						.encodeValue(HashOps.CRC32C_INSTANCE).isSuccess());
-		assertTrue(new TypedDataComponent<>(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get(), result.get(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get()))
+		assertTrue(new TypedDataComponent<>(ModDataComponents.TIER_UPGRADE_OPERATION_ID, result.get(ModDataComponents.TIER_UPGRADE_OPERATION_ID))
 				.encodeValue(HashOps.CRC32C_INSTANCE).isSuccess());
-		assertTrue(new TypedDataComponent<>(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get(),
-				result.get(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get())).encodeValue(HashOps.CRC32C_INSTANCE).isSuccess());
-		assertTrue(new TypedDataComponent<>(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get(),
-				result.get(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get())).encodeValue(HashOps.CRC32C_INSTANCE).isSuccess());
+		assertTrue(new TypedDataComponent<>(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS,
+				result.get(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS)).encodeValue(HashOps.CRC32C_INSTANCE).isSuccess());
+		assertTrue(new TypedDataComponent<>(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS,
+				result.get(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS)).encodeValue(HashOps.CRC32C_INSTANCE).isSuccess());
 		assertFalse(result.has(ModCoreDataComponents.STORAGE_UUID));
 		assertEquals(ModItems.DIAMOND_BACKPACK.get().getNumberOfSlots(), result.get(ModCoreDataComponents.NUMBER_OF_INVENTORY_SLOTS));
 	}
@@ -129,7 +129,7 @@ class BackpackUpgradeRecipeTest {
 		ItemStack result = new ItemStack(ModItems.DIAMOND_BACKPACK.get());
 		result.applyComponents(source.getComponentsPatch());
 		BackpackUpgradeRecipe.prepareInventoryLayout(source, result, ModItems.DIAMOND_BACKPACK.get());
-		assertEquals(9, result.get(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get()));
+		assertEquals(9, result.get(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS));
 	}
 
 	@Test
@@ -139,7 +139,7 @@ class BackpackUpgradeRecipeTest {
 		ItemStack result = new ItemStack(ModItems.GOLD_BACKPACK.get());
 		result.applyComponents(source.getComponentsPatch());
 		BackpackUpgradeRecipe.prepareInventoryLayout(source, result, ModItems.GOLD_BACKPACK.get());
-		assertEquals(12, result.get(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get()));
+		assertEquals(12, result.get(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS));
 	}
 
 	@Test
@@ -150,10 +150,10 @@ class BackpackUpgradeRecipeTest {
 		ItemStack result = new ItemStack(ModItems.DIAMOND_BACKPACK.get());
 		result.applyComponents(source.getComponentsPatch());
 		BackpackUpgradeRecipe.prepareInventoryLayout(source, result, ModItems.DIAMOND_BACKPACK.get());
-		assertFalse(result.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get()));
-		assertFalse(result.has(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get()));
-		assertFalse(result.has(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get()));
-		assertTrue(result.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get()));
+		assertFalse(result.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS));
+		assertFalse(result.has(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS));
+		assertFalse(result.has(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS));
+		assertTrue(result.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID));
 	}
 
 	@Test
@@ -167,10 +167,10 @@ class BackpackUpgradeRecipeTest {
 			wrappers.verifyNoInteractions();
 			fitter.verifyNoInteractions();
 		}
-		assertFalse(result.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get()));
-		assertFalse(result.has(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get()));
-		assertFalse(result.has(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get()));
-		assertFalse(result.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get()));
+		assertFalse(result.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS));
+		assertFalse(result.has(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS));
+		assertFalse(result.has(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS));
+		assertFalse(result.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID));
 	}
 
 	@Test
@@ -207,13 +207,13 @@ class BackpackUpgradeRecipeTest {
 		runOnServerThread(() -> {
 			List<CapturedMob> capturedMobs = List.of(capturedMob(7, 2, 2), capturedMob(28, 3, 2));
 			RealWrapperCompletionFixture fixture = createRealWrapperCompletionFixture(capturedMobs, List.of(), 0, 2);
-			assertEquals(2, fixture.source().get(ModDataComponents.COLUMNS_TAKEN.get()));
+			assertEquals(2, fixture.source().get(ModDataComponents.COLUMNS_TAKEN));
 			assertEquals(7, InventoryLayout.getEffectiveColumns(ModItems.GOLD_BACKPACK.get().getNumberOfSlots(),
-					fixture.source().get(ModDataComponents.COLUMNS_TAKEN.get())));
+					fixture.source().get(ModDataComponents.COLUMNS_TAKEN)));
 			assertEquals(63, InventoryLayout.getUsableInventorySlots(ModItems.GOLD_BACKPACK.get().getNumberOfSlots(),
-					fixture.source().get(ModDataComponents.COLUMNS_TAKEN.get())));
+					fixture.source().get(ModDataComponents.COLUMNS_TAKEN)));
 			assertEquals(63, fixture.sourceSlots());
-			assertEquals(7, fixture.delivered().get(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get()));
+			assertEquals(7, fixture.delivered().get(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS));
 
 			BackpackUpgradeRecipe.completeTierUpgrade(Mockito.mock(ServerLevel.class), fixture.player(), fixture.callback(), null);
 
@@ -223,7 +223,7 @@ class BackpackUpgradeRecipeTest {
 					InventoryLayout.getUsableInventorySlots(ModItems.DIAMOND_BACKPACK.get().getNumberOfSlots(), fixture.upgradedWrapper().getColumnsTaken()));
 			assertCapturedMobLayout(fixture.upgradedWrapper(), capturedMobs, List.of(10, 40), 10);
 			assertEquals(90, fixture.upgradedWrapper().getInventoryHandler().size());
-			assertEquals(2, fixture.delivered().get(ModDataComponents.COLUMNS_TAKEN.get()));
+			assertEquals(2, fixture.delivered().get(ModDataComponents.COLUMNS_TAKEN));
 			assertEquals(2, fixture.upgradedWrapper().getColumnsTaken());
 			assertTierUpgradeMarkersRemoved(fixture.delivered(), fixture.callback());
 		});
@@ -430,10 +430,10 @@ class BackpackUpgradeRecipeTest {
 	@Test
 	void completeTierUpgradeLeavesMarkersWhenWrapperResolutionThrows() {
 		ItemStack delivered = new ItemStack(ModItems.DIAMOND_BACKPACK.get());
-		delivered.set(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get(), 9);
-		delivered.set(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get(), 81);
-		delivered.set(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get(), 4);
-		delivered.set(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get(), UUID.randomUUID());
+		delivered.set(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS, 9);
+		delivered.set(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS, 81);
+		delivered.set(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS, 4);
+		delivered.set(ModDataComponents.TIER_UPGRADE_OPERATION_ID, UUID.randomUUID());
 		ItemStack callback = delivered.copy();
 		Player player = playerWithDeliveredStack(delivered);
 
@@ -463,7 +463,7 @@ class BackpackUpgradeRecipeTest {
 			int columnsTaken) {
 		ItemStack source = new ItemStack(ModItems.GOLD_BACKPACK.get());
 		if (columnsTaken != 0) {
-			source.set(ModDataComponents.COLUMNS_TAKEN.get(), columnsTaken);
+			source.set(ModDataComponents.COLUMNS_TAKEN, columnsTaken);
 		}
 		IBackpackWrapper sourceWrapper = BackpackWrapper.fromStack(source);
 		sourceWrapper.getInventoryHandler();
@@ -553,25 +553,25 @@ class BackpackUpgradeRecipeTest {
 	}
 
 	private static void assertTierUpgradeMarkersRemoved(ItemStack delivered, ItemStack callback) {
-		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get()));
-		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get()));
-		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get()));
-		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get()));
-		assertFalse(callback.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get()));
-		assertFalse(callback.has(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get()));
-		assertFalse(callback.has(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get()));
-		assertFalse(callback.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get()));
+		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS));
+		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS));
+		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS));
+		assertFalse(delivered.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID));
+		assertFalse(callback.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS));
+		assertFalse(callback.has(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS));
+		assertFalse(callback.has(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS));
+		assertFalse(callback.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID));
 	}
 
 	private static void assertTierUpgradeMarkersRetained(ItemStack delivered, ItemStack callback) {
-		assertTrue(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get()));
-		assertTrue(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get()));
-		assertTrue(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get()));
-		assertTrue(delivered.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get()));
-		assertTrue(callback.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get()));
-		assertTrue(callback.has(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get()));
-		assertTrue(callback.has(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get()));
-		assertTrue(callback.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get()));
+		assertTrue(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS));
+		assertTrue(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS));
+		assertTrue(delivered.has(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS));
+		assertTrue(delivered.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID));
+		assertTrue(callback.has(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS));
+		assertTrue(callback.has(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS));
+		assertTrue(callback.has(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS));
+		assertTrue(callback.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID));
 	}
 
 	private record RealWrapperCompletionFixture(ItemStack source, ItemStack delivered, ItemStack callback, Player player, int sourceSlots,
@@ -614,7 +614,7 @@ class BackpackUpgradeRecipeTest {
 	private static ItemStack linkedDeliveredStack() {
 		ItemStack delivered = new ItemStack(ModItems.DIAMOND_BACKPACK.get());
 		delivered.set(ModCoreDataComponents.LINKED_STORAGE_ENDPOINT, new LinkedStorageEndpointData(UUID.randomUUID(), UUID.randomUUID()));
-		delivered.set(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get(), UUID.randomUUID());
+		delivered.set(ModDataComponents.TIER_UPGRADE_OPERATION_ID, UUID.randomUUID());
 		return delivered;
 	}
 

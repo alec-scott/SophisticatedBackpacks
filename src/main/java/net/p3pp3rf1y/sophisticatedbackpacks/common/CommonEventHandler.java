@@ -1,7 +1,36 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.common;
 
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.PlayerPickItemEvents;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.EntityHitResult;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -9,7 +38,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
-import net.minecraft.util.TriState;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -24,26 +52,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
-import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
-import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
-import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.p3pp3rf1y.sophisticatedcore.port.net.ClientPacketDistributor;
+import net.p3pp3rf1y.sophisticatedcore.port.event.PortEvents;
+import net.p3pp3rf1y.sophisticatedbackpacks.util.EntityPersistentData;
+import net.p3pp3rf1y.sophisticatedcore.port.net.PacketDistributor;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.item.ItemResource;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IAttackEntityResponseUpgrade;
@@ -64,6 +78,7 @@ import net.p3pp3rf1y.sophisticatedbackpacks.init.ModDataComponents;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModPayloads;
 import net.p3pp3rf1y.sophisticatedbackpacks.network.AnotherPlayerBackpackOpenPayload;
+import net.p3pp3rf1y.sophisticatedbackpacks.network.BlockPickPayload;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.everlasting.EverlastingBackpackItemEntity;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.mobcatcher.MobCatcherHandler;
 import net.p3pp3rf1y.sophisticatedbackpacks.util.PlayerInventoryProvider;
@@ -79,45 +94,65 @@ import net.p3pp3rf1y.sophisticatedcore.util.WorldHelper;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class CommonEventHandler {
-	public void registerHandlers(IEventBus modBus) {
-		ModItems.registerHandlers(modBus);
-		ModBlocks.registerHandlers(modBus);
-		modBus.addListener(ModPayloads::registerPayloads);
-		IEventBus eventBus = NeoForge.EVENT_BUS;
-		eventBus.addListener(this::onItemPickup);
-		eventBus.addListener(this::onLivingSpecialSpawn);
-		eventBus.addListener(this::onLivingConversionPre);
-		eventBus.addListener(this::onLivingConversion);
-		eventBus.addListener(this::onLivingDrops);
-		eventBus.addListener(this::onEntityMobGriefing);
-		eventBus.addListener(this::onEntityLeaveWorld);
-		eventBus.addListener(this::onBlockClick);
-		eventBus.addListener(this::onAttackEntity);
-		eventBus.addListener(this::onLivingUpdate);
-		eventBus.addListener(this::onPlayerChangedDimension);
-		eventBus.addListener(this::onPlayerRespawn);
-		eventBus.addListener(this::onPlayerClone);
-		eventBus.addListener(this::onWorldTick);
-		eventBus.addListener(BackpackStorage::onWorldLoad);
-		eventBus.addListener(this::interactWithEntity);
-		eventBus.addListener(this::handleBreakBackpackWithInfinityUpgrade);
-		eventBus.addListener(this::handleEverlastingInvulnerability);
-		eventBus.addListener(this::onBackpackCrafted);
-		eventBus.addListener(this::onServerStopped);
+	public void registerHandlers() {
+		ModItems.register();
+		ModPayloads.registerPayloads();
+
+		// NeoForge ItemEntityPickupEvent.Pre, FinalizeSpawnEvent, LivingConversionEvent, LivingDropsEvent and EntityMobGriefingEvent have no Fabric API
+		// equivalent: see the mixins MixinItemEntity, MixinMob, MixinLivingEntity and MixinCreeper (they call the static on* methods below)
+		BackpackEvents.ENTITY_TICK_POST.register(this::onLivingUpdate);
+		ServerEntityEvents.ENTITY_UNLOAD.register(this::onEntityLeaveWorld);
+		PlayerBlockBreakEvents.BEFORE.register(this::handleBreakBackpackWithInfinityUpgrade);
+		AttackBlockCallback.EVENT.register(this::onBlockClick);
+		AttackEntityCallback.EVENT.register(this::onAttackEntity);
+		UseEntityCallback.EVENT.register(this::interactWithEntity);
+		ServerTickEvents.END_LEVEL_TICK.register(this::onWorldTick);
+		ServerLevelEvents.LOAD.register((server, level) -> BackpackStorage.onWorldLoad(level));
+		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> sendPlayerSettingsToClient(player));
+		ServerLivingEntityEvents.MOB_CONVERSION.register((original, converted, params) -> onLivingConversion(original, converted));
+		ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> sendPlayerSettingsToClient(newPlayer));
+		ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> onPlayerClone(oldPlayer, alive));
+		PortEvents.ITEM_CRAFTED.register(this::onBackpackCrafted);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LinkedStorageJukeboxPlaybackAnchors.clear());
+		ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
+			if (blockEntity instanceof BackpackBlockEntity backpackBlockEntity) {
+				backpackBlockEntity.onLoad();
+			}
+		});
+		ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((blockEntity, level) -> {
+			if (blockEntity instanceof BackpackBlockEntity backpackBlockEntity) {
+				backpackBlockEntity.onChunkUnloaded();
+			}
+		});
+		PlayerPickItemEvents.BLOCK.register(this::onPickBlock);
+		registerLootInjection();
 	}
 
-	private void onServerStopped(ServerStoppedEvent event) {
-		LinkedStorageJukeboxPlaybackAnchors.clear();
+	// NeoForge InputEvent.InteractionKeyMappingTriggered (pick block) was handled on the client, the pick block packet is handled on the server in Fabric
+	private @Nullable ItemStack onPickBlock(ServerPlayer player, BlockPos pos, BlockState state, boolean includeData) {
+		if (player.isCreative() || state.isAir()) {
+			return null;
+		}
+
+		ItemStack result = state.getCloneItemStack(player.level(), pos, true);
+		if (result.isEmpty() || player.getInventory().findSlotMatchingItem(result) > -1) {
+			return null;
+		}
+
+		BlockPickPayload.pickBlock(player, result);
+		return null;
 	}
 
-	private void onBackpackCrafted(PlayerEvent.ItemCraftedEvent event) {
-		if (event.getEntity().level() instanceof ServerLevel serverLevel) {
-			if (event.getCrafting().has(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get())) {
-				BackpackUpgradeRecipe.completeTierUpgrade(serverLevel, event.getEntity(), event.getCrafting(), event.getInventory());
+	private void onBackpackCrafted(Player player, ItemStack crafting, Container craftMatrix) {
+		if (player.level() instanceof ServerLevel serverLevel) {
+			if (crafting.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID)) {
+				BackpackUpgradeRecipe.completeTierUpgrade(serverLevel, player, crafting, craftMatrix);
 			} else {
-				BackpackLinkedStorageEndpointAdapter.completePrimaryTierUpgrade(serverLevel, event.getCrafting(), event.getInventory());
+				BackpackLinkedStorageEndpointAdapter.completePrimaryTierUpgrade(serverLevel, crafting, craftMatrix);
 			}
 		}
 	}
@@ -126,59 +161,53 @@ public class CommonEventHandler {
 
 	private final Map<Identifier, Long> nextBackpackCheckTime = new HashMap<>();
 
-	private void interactWithEntity(PlayerInteractEvent.EntityInteractSpecific event) {
-		if (event.getTarget() instanceof LivingEntity livingEntity && event.getEntity().isShiftKeyDown()) {
-			InteractionResult result = MobCatcherHandler.tryCapture(event.getEntity(), event.getHand(), livingEntity);
+		private InteractionResult interactWithEntity(Player sourcePlayer, Level level, InteractionHand hand, Entity target, @Nullable EntityHitResult hitResult) {
+		// NeoForge fired EntityInteractSpecific only for interactions at a specific position of the entity
+		if (hitResult == null) {
+			return InteractionResult.PASS;
+		}
+
+		if (target instanceof LivingEntity livingEntity && sourcePlayer.isShiftKeyDown()) {
+			InteractionResult result = MobCatcherHandler.tryCapture(sourcePlayer, hand, livingEntity);
 			if (result != InteractionResult.PASS) {
-				event.setCancellationResult(result);
-				event.setCanceled(true);
-				return;
+				return result;
 			}
 		}
 
-		if (!(event.getTarget() instanceof Player targetPlayer) || !Config.SERVER.allowOpeningOtherPlayerBackpacks.get()) {
-			return;
+		if (!(target instanceof Player targetPlayer) || !Config.SERVER.allowOpeningOtherPlayerBackpacks.get()) {
+			return InteractionResult.PASS;
 		}
 
-		Player sourcePlayer = event.getEntity();
 		Vec3 targetPlayerViewVector = Vec3.directionFromRotation(new Vec2(targetPlayer.getXRot(), targetPlayer.yBodyRot));
 
-		Vec3 hitVector = event.getLocalPos();
+		Vec3 hitVector = hitResult.getLocation().subtract(target.position());
 		Vec3 vec31 = sourcePlayer.position().vectorTo(targetPlayer.position()).normalize();
 		vec31 = new Vec3(vec31.x, 0.0D, vec31.z);
 		boolean isPointingAtBody = hitVector.y >= 0.9D && hitVector.y < 1.6D;
 		boolean isPointingAtBack = vec31.dot(targetPlayerViewVector) > 0.0D;
 		if (!isPointingAtBody || !isPointingAtBack) {
-			return;
+			return InteractionResult.PASS;
 		}
 		if (targetPlayer.level().isClientSide()) {
-			event.setCancellationResult(InteractionResult.SUCCESS);
 			ClientPacketDistributor.sendToServer(new AnotherPlayerBackpackOpenPayload(targetPlayer.getId()));
+			return InteractionResult.SUCCESS;
 		}
+		return InteractionResult.PASS;
 	}
 
-	private void handleEverlastingInvulnerability(EntityInvulnerabilityCheckEvent event) {
-		if (event.getEntity() instanceof EverlastingBackpackItemEntity) {
-			event.setInvulnerable(true);
-		}
-	}
 
-	private void onWorldTick(LevelTickEvent.Post event) {
-		if (event.getLevel().isClientSide()) {
-			return;
-		}
-
-		Identifier dimensionKey = event.getLevel().dimension().identifier();
+	private void onWorldTick(ServerLevel level) {
+		Identifier dimensionKey = level.dimension().identifier();
 		boolean runSlownessLogic = Config.SERVER.nerfsConfig.tooManyBackpacksSlowness.get();
 		boolean runDedupeLogic = !Config.SERVER.tickDedupeLogicDisabled.get();
-		if ((!runSlownessLogic && !runDedupeLogic) || nextBackpackCheckTime.getOrDefault(dimensionKey, 0L) > event.getLevel().getGameTime()) {
+		if ((!runSlownessLogic && !runDedupeLogic) || nextBackpackCheckTime.getOrDefault(dimensionKey, 0L) > level.getGameTime()) {
 			return;
 		}
-		nextBackpackCheckTime.put(dimensionKey, event.getLevel().getGameTime() + BACKPACK_CHECK_COOLDOWN);
+		nextBackpackCheckTime.put(dimensionKey, level.getGameTime() + BACKPACK_CHECK_COOLDOWN);
 
 		Map<UUID, IBackpackWrapper> backpackIds = new HashMap<>();
 
-		event.getLevel().players().forEach(player -> {
+		level.players().forEach(player -> {
 			Set<ItemStack> allBackpacks = new HashSet<>();
 			PlayerInventoryProvider.get().runOnBackpacks(player, (backpack, handlerName, identifier, slot) -> {
 				if (runSlownessLogic) {
@@ -194,7 +223,7 @@ public class CommonEventHandler {
 				if (allBackpacks.size() > maxNumberOfBackpacks) {
 					int numberOfSlownessLevels = Math.min(10, (int) Math
 							.ceil((allBackpacks.size() - maxNumberOfBackpacks) * Config.SERVER.nerfsConfig.slownessLevelsPerAdditionalBackpack.get()));
-					Holder<MobEffect> effect = Config.SERVER.nerfsConfig.getEffect(event.getLevel().registryAccess());
+					Holder<MobEffect> effect = Config.SERVER.nerfsConfig.getEffect(level.registryAccess());
 					player.addEffect(new MobEffectInstance(effect, BACKPACK_CHECK_COOLDOWN * 2, numberOfSlownessLevels - 1, false, false));
 				}
 			}
@@ -214,10 +243,6 @@ public class CommonEventHandler {
 		});
 	}
 
-	private void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-		sendPlayerSettingsToClient(event.getEntity());
-	}
-
 	private void sendPlayerSettingsToClient(Player player) {
 		if (player instanceof ServerPlayer serverPlayer) {
 			String name = SophisticatedBackpacks.MOD_ID;
@@ -225,12 +250,8 @@ public class CommonEventHandler {
 		}
 	}
 
-	private void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
-		sendPlayerSettingsToClient(event.getEntity());
-	}
-
-	private void onPlayerClone(PlayerEvent.Clone event) {
-		if (!event.isWasDeath() || !(event.getOriginal() instanceof ServerPlayer player) || !(player.level() instanceof ServerLevel level)) {
+	private void onPlayerClone(ServerPlayer player, boolean alive) {
+		if (alive || !(player.level() instanceof ServerLevel level)) {
 			return;
 		}
 
@@ -248,12 +269,10 @@ public class CommonEventHandler {
 		});
 	}
 
-	private void onBlockClick(PlayerInteractEvent.LeftClickBlock event) {
-		if (event.getLevel().isClientSide()) {
-			return;
+	private InteractionResult onBlockClick(Player player, Level level, InteractionHand hand, BlockPos pos, Direction direction) {
+		if (level.isClientSide()) {
+			return InteractionResult.PASS;
 		}
-		Player player = event.getEntity();
-		BlockPos pos = event.getPos();
 		PlayerInventoryProvider.get().runOnBackpacks(player, (backpack, inventoryHandlerName, identifier, slot) -> {
 			IBackpackWrapper wrapper = BackpackLinkedStorageResolver.resolveForGlobalUpgradeProcessing(player.level(), backpack);
 			for (IBlockClickResponseUpgrade upgrade : wrapper.getUpgradeHandler().getWrappersThatImplement(IBlockClickResponseUpgrade.class)) {
@@ -263,12 +282,12 @@ public class CommonEventHandler {
 			}
 			return false;
 		});
+		return InteractionResult.PASS;
 	}
 
-	private void onAttackEntity(AttackEntityEvent event) {
-		Player player = event.getEntity();
-		if (player.level().isClientSide()) {
-			return;
+	private InteractionResult onAttackEntity(Player player, Level level, InteractionHand hand, Entity target, @Nullable EntityHitResult hitResult) {
+		if (level.isClientSide()) {
+			return InteractionResult.PASS;
 		}
 		PlayerInventoryProvider.get().runOnBackpacks(player, (backpack, inventoryHandlerName, identifier, slot) -> {
 			IBackpackWrapper wrapper = BackpackLinkedStorageResolver.resolveForGlobalUpgradeProcessing(player.level(), backpack);
@@ -279,73 +298,63 @@ public class CommonEventHandler {
 			}
 			return false;
 		});
+		return InteractionResult.PASS;
 	}
 
-	private void onLivingSpecialSpawn(FinalizeSpawnEvent event) {
-		if (event.getLevel().isClientSide()) {
-			return;
-		}
-		Entity entity = event.getEntity();
-		if (entity instanceof Monster monster && monster.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
-			EntityBackpackAdditionHandler.handleBackpackAdditionOnSpawn(monster, event.getLevel(), event.getSpawnType());
+	public static void onFinalizeSpawn(Mob mob, ServerLevelAccessor level, EntitySpawnReason spawnType) {
+		if (mob instanceof Monster monster && monster.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
+			EntityBackpackAdditionHandler.handleBackpackAdditionOnSpawn(monster, level, spawnType);
 		}
 	}
 
-	private void onLivingDrops(LivingDropsEvent event) {
-		if (event.getEntity().level().isClientSide()) {
-			return;
-		}
-		EntityBackpackAdditionHandler.handleBackpackDrop(event);
+	public static void onLivingDrops(LivingEntity entity, ServerLevel level, DamageSource source) {
+		List<ItemEntity> drops = new ArrayList<>();
+		EntityBackpackAdditionHandler.handleBackpackDrop(entity, source, drops);
+		drops.forEach(level::addFreshEntity);
 	}
 
-	private void onLivingConversionPre(LivingConversionEvent.Pre event) {
-		if (event.getEntity().level().isClientSide()) {
+	public static void onLivingConversionPre(Mob entity) {
+		if (entity.level().isClientSide()) {
 			return;
 		}
-		EntityBackpackAdditionHandler.handleLivingConversionPre(event);
+		EntityBackpackAdditionHandler.handleLivingConversionPre(entity);
 	}
 
-	private void onLivingConversion(LivingConversionEvent.Post event) {
-		if (event.getEntity().level().isClientSide()) {
+	public static void onLivingConversion(Mob entity, Mob outcome) {
+		if (entity.level().isClientSide()) {
 			return;
 		}
-		EntityBackpackAdditionHandler.handleLivingConversion(event);
+		EntityBackpackAdditionHandler.handleLivingConversion(entity, outcome);
 	}
 
-	private void onEntityMobGriefing(EntityMobGriefingEvent event) {
-		if (event.getEntity().level().isClientSide()) {
+	public static void onCreeperMobGriefing(Creeper creeper) {
+		if (creeper.level().isClientSide()) {
 			return;
 		}
-		if (event.getEntity() instanceof Creeper creeper) {
-			EntityBackpackAdditionHandler.removeBeneficialEffects(creeper);
-		}
+		EntityBackpackAdditionHandler.removeBeneficialEffects(creeper);
 	}
 
-	private void onEntityLeaveWorld(EntityLeaveLevelEvent event) {
-		if (event.getLevel().isClientSide()) {
+	private void onEntityLeaveWorld(Entity entity, ServerLevel level) {
+		if (!(entity instanceof Monster monster)) {
 			return;
 		}
-		if (!(event.getEntity() instanceof Monster)) {
-			return;
-		}
-		EntityBackpackAdditionHandler.removeBackpackUuid((Monster) event.getEntity(), event.getLevel());
+		EntityBackpackAdditionHandler.removeBackpackUuid(monster, level);
 	}
 
-	private void onLivingUpdate(EntityTickEvent.Post event) {
-		if (event.getEntity().level().isClientSide()) {
+	private void onLivingUpdate(Entity entity) {
+		if (entity.level().isClientSide()) {
 			return;
 		}
-		EntityBackpackAdditionHandler.onLivingUpdate(event);
+		EntityBackpackAdditionHandler.onLivingUpdate(entity);
 	}
 
-	private void onItemPickup(ItemEntityPickupEvent.Pre event) {
-		ItemEntity itemEntity = event.getItemEntity();
+	/** @return true if the pickup of the item entity by the player is handled and vanilla should not continue with it */
+	public static boolean onItemPickup(ItemEntity itemEntity, Player player) {
 		ItemStack stack = itemEntity.getItem();
 		if (stack.isEmpty() || itemEntity.pickupDelay > 0) {
-			return;
+			return false;
 		}
 
-		Player player = event.getPlayer();
 		Level level = player.level();
 		AtomicInteger remainingCount = new AtomicInteger(stack.getCount());
 		try (Transaction tx = Transaction.openRoot()) {
@@ -363,10 +372,11 @@ public class CommonEventHandler {
 			if (remainingCount.get() < stack.getCount()) {
 				tx.commit();
 				itemEntity.setItem(resource.toStack(remainingCount.get()));
-				event.setCanPickup(TriState.FALSE); // cancelling even when the stack isn't empty at this point to prevent full stack from before pickup to be
-													// picked up by player
+				// cancelling even when the stack isn't empty at this point to prevent full stack from before pickup to be picked up by player
+				return true;
 			}
 		}
+		return false;
 	}
 
 	private static void playPickupSound(Level level, Player player) {
@@ -374,22 +384,47 @@ public class CommonEventHandler {
 				RandHelper.getRandomMinusOneToOne(level.getRandom()) * 1.4F + 2.0F);
 	}
 
-	private void handleBreakBackpackWithInfinityUpgrade(BreakBlockEvent event) {
-		Player player = event.getPlayer();
-
-		if (!(event.getState().getBlock() instanceof BackpackBlock)) {
-			return;
+	private boolean handleBreakBackpackWithInfinityUpgrade(Level level, Player player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity) {
+		if (!(state.getBlock() instanceof BackpackBlock)) {
+			return true;
 		}
 
-		if (WorldHelper.getBlockEntity(event.getLevel(), event.getPos(), BackpackBlockEntity.class).map(backpackBlockEntity -> backpackBlockEntity
+		if (WorldHelper.getBlockEntity(level, pos, BackpackBlockEntity.class).map(backpackBlockEntity -> backpackBlockEntity
 				.getStorageWrapper().getUpgradeHandler().getTypeWrappers(InfinityUpgradeItem.TYPE).stream().anyMatch(w -> !w.checkPermission(player)))
 				.orElse(false)) {
-			event.setCanceled(true);
-			if (!event.getLevel().isClientSide()) {
-				event.setNotifyClient(true);
+			if (!level.isClientSide()) {
+				// the client is notified of the cancelled break by Fabric
 				player.sendOverlayMessage(
 						BackpackTranslationHelper.INSTANCE.translStatusMessage("infinity_upgrade_only_admin_break").withStyle(ChatFormatting.RED));
 			}
+			return false;
 		}
+		return true;
 	}
+
+	/**
+	 * Replacement of the neoforge:inject_loot global loot modifiers (data/sophisticatedbackpacks/loot_modifiers/chests): the loot of the injected loot
+	 * table is added to the drops of the chest loot tables, if enabled in the config.
+	 */
+	private static void registerLootInjection() {
+		LootTableEvents.MODIFY_DROPS.register((lootTable, context, drops) -> {
+			ResourceKey<LootTable> key = lootTable.unwrapKey().orElse(null);
+			if (key == null || !Boolean.TRUE.equals(Config.COMMON.chestLootEnabled.get())) {
+				return;
+			}
+			ResourceKey<LootTable> injectedTable = LOOT_INJECTIONS.get(key);
+			if (injectedTable == null) {
+				return;
+			}
+			context.getResolver().get(injectedTable).ifPresent(
+					extraTable -> extraTable.value().getRandomItemsRaw(context, LootTable.createStackSplitter(context.getLevel(), drops::add)));
+		});
+	}
+
+	private static final Map<ResourceKey<LootTable>, ResourceKey<LootTable>> LOOT_INJECTIONS = Stream
+			.of(BuiltInLootTables.SIMPLE_DUNGEON, BuiltInLootTables.ABANDONED_MINESHAFT, BuiltInLootTables.DESERT_PYRAMID, BuiltInLootTables.WOODLAND_MANSION,
+					BuiltInLootTables.SHIPWRECK_TREASURE, BuiltInLootTables.BASTION_TREASURE, BuiltInLootTables.END_CITY_TREASURE, BuiltInLootTables.NETHER_BRIDGE,
+					BuiltInLootTables.SPAWN_BONUS_CHEST)
+			.collect(Collectors.toUnmodifiableMap(vanillaTable -> vanillaTable, vanillaTable -> ResourceKey.create(Registries.LOOT_TABLE,
+					SophisticatedBackpacks.getIdentifier("inject/" + vanillaTable.identifier().getPath()))));
 }

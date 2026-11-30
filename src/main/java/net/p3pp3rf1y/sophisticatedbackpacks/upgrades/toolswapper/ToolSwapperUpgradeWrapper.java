@@ -24,11 +24,16 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.IShearable;
-import net.neoforged.neoforge.common.ItemAbility;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Shearable;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.HoneycombItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.level.block.VineBlock;
+import net.minecraft.world.level.block.WeatheringCopper;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.item.ItemResource;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IAttackEntityResponseUpgrade;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IBlockClickResponseUpgrade;
@@ -53,8 +58,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-
-import static net.neoforged.neoforge.common.ItemAbilities.*;
 
 public class ToolSwapperUpgradeWrapper extends UpgradeWrapperBase<ToolSwapperUpgradeWrapper, ToolSwapperUpgradeItem>
 		implements
@@ -388,17 +391,17 @@ public class ToolSwapperUpgradeWrapper extends UpgradeWrapperBase<ToolSwapperUpg
 		return false;
 	}
 
-	private static final Set<ItemAbility> BLOCK_MODIFICATION_ACTIONS = Set.of(AXE_STRIP, AXE_SCRAPE, AXE_WAX_OFF, SHOVEL_FLATTEN, SHEARS_CARVE, SHEARS_HARVEST);
-
+	// NeoForge item abilities AXE_STRIP, AXE_SCRAPE, AXE_WAX_OFF and SHOVEL_FLATTEN (the default axe and shovel abilities; the shears abilities were not
+	// tested through getToolModifiedState either) were tested with the vanilla tables that the tools use
 	private boolean itemWorksOnBlock(Level level, BlockPos pos, BlockState blockState, Player player, ItemStack stack) {
-		for (ItemAbility action : BLOCK_MODIFICATION_ACTIONS) {
-			if (stack.canPerformAction(action) && blockState.getToolModifiedState(
-					new UseOnContext(level, player, InteractionHand.MAIN_HAND, stack, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, true)),
-					action, true) != null) {
-				return true;
-			}
-		}
 		Block block = blockState.getBlock();
+		if (isAxe(stack) && (AxeItem.STRIPPABLES.containsKey(block) || WeatheringCopper.getPrevious(blockState).isPresent()
+				|| HoneycombItem.WAX_OFF_BY_BLOCK.get().containsKey(block))) {
+			return true;
+		}
+		if (isShovel(stack) && ShovelItem.FLATTENABLES.containsKey(block)) {
+			return true;
+		}
 		if (isShearInteractionBlock(level, pos, stack, block) && isShearsItem(stack)) {
 			return true;
 		}
@@ -406,16 +409,25 @@ public class ToolSwapperUpgradeWrapper extends UpgradeWrapperBase<ToolSwapperUpg
 		return ToolRegistry.isToolForBlock(stack, block, level, blockState, pos);
 	}
 
+	private boolean isAxe(ItemStack stack) {
+		return stack.getItem() instanceof AxeItem || stack.is(ItemTags.AXES);
+	}
+
+	private boolean isShovel(ItemStack stack) {
+		return stack.getItem() instanceof ShovelItem || stack.is(ItemTags.SHOVELS);
+	}
+
 	private boolean isShearsItem(ItemStack stack) {
-		return stack.getItem() instanceof ShearsItem || stack.is(Tags.Items.TOOLS_SHEAR);
+		return stack.getItem() instanceof ShearsItem || stack.is(ConventionalItemTags.SHEAR_TOOLS);
 	}
 
 	private boolean isShearInteractionBlock(Level level, BlockPos pos, ItemStack stack, Block block) {
-		return (block instanceof IShearable shearable && shearable.isShearable(null, stack, level, pos)) || block instanceof BeehiveBlock;
+		// NeoForge patches IShearable into the vanilla shearable blocks, here the leaves and vines (the ones that are shorn by the tool)
+		return level.getBlockState(pos).is(BlockTags.LEAVES) || block instanceof VineBlock || block instanceof BeehiveBlock;
 	}
 
 	private boolean isShearableEntity(Entity entity, ItemStack stack) {
-		return entity instanceof IShearable shearable && shearable.isShearable(null, stack, entity.level(), entity.blockPosition());
+		return entity instanceof Shearable shearable && shearable.readyForShearing();
 	}
 
 	@Override

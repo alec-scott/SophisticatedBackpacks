@@ -29,19 +29,13 @@ import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.attachment.AttachmentType;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
-import net.neoforged.neoforge.registries.RegisterEvent;
-import net.neoforged.neoforge.transfer.EmptyResourceHandler;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.p3pp3rf1y.sophisticatedcore.port.capabilities.Capabilities;
+import net.p3pp3rf1y.sophisticatedcore.port.capabilities.RegisterCapabilitiesEvent;
+import net.p3pp3rf1y.sophisticatedcore.port.menu.PortMenus;
+import net.p3pp3rf1y.sophisticatedcore.port.registry.DeferredHolder;
+import net.p3pp3rf1y.sophisticatedcore.port.registry.DeferredRegister;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.EmptyResourceHandler;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.access.ItemAccess;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
@@ -55,7 +49,6 @@ import net.p3pp3rf1y.sophisticatedbackpacks.crafting.BackpackUpgradeRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.BasicBackpackRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.crafting.SmithingBackpackUpgradeRecipe;
 import net.p3pp3rf1y.sophisticatedbackpacks.data.BackpackLootEnabledCondition;
-import net.p3pp3rf1y.sophisticatedbackpacks.data.BackpackLootModifierProvider;
 import net.p3pp3rf1y.sophisticatedbackpacks.data.CopyBackpackDataFunction;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.anvil.AnvilUpgradeContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.upgrades.anvil.AnvilUpgradeItem;
@@ -136,14 +129,12 @@ public class ModItems {
 	}
 
 	public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(SophisticatedBackpacks.MOD_ID);
-	public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB.identifier(),
+	public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB,
 			SophisticatedBackpacks.MOD_ID);
 	public static final DeferredRegister<MapCodec<? extends LootItemFunction>> LOOT_FUNCTION_TYPES = DeferredRegister
-			.create(Registries.LOOT_FUNCTION_TYPE.identifier(), SophisticatedBackpacks.MOD_ID);
+			.create(Registries.LOOT_FUNCTION_TYPE, SophisticatedBackpacks.MOD_ID);
 	public static final DeferredRegister<MapCodec<? extends LootItemCondition>> LOOT_CONDITION_TYPES = DeferredRegister
-			.create(Registries.LOOT_CONDITION_TYPE.identifier(), SophisticatedBackpacks.MOD_ID);
-	public static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT_MODIFIERS = DeferredRegister
-			.create(NeoForgeRegistries.GLOBAL_LOOT_MODIFIER_SERIALIZERS, SophisticatedBackpacks.MOD_ID);
+			.create(Registries.LOOT_CONDITION_TYPE, SophisticatedBackpacks.MOD_ID);
 	private static final DeferredRegister<MenuType<?>> MENU_TYPES = DeferredRegister.create(BuiltInRegistries.MENU, SophisticatedBackpacks.MOD_ID);
 	private static final DeferredRegister.Entities ENTITY_TYPES = DeferredRegister.createEntities(SophisticatedBackpacks.MOD_ID);
 
@@ -309,16 +300,16 @@ public class ModItems {
 
 	public static final Supplier<CreativeModeTab> CREATIVE_TAB = CREATIVE_MODE_TABS
 			.register(
-					"main", () -> CreativeModeTab.builder().icon(() -> new ItemStack(BACKPACK.get()))
+					"main", () -> net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab.builder().icon(() -> new ItemStack(BACKPACK.get()))
 							.title(Component.translatable("itemGroup.sophisticatedbackpacks")).displayItems((featureFlags, output) -> ITEMS.getEntries()
 									.stream().filter(i -> i.get() instanceof ItemBase).forEach(i -> ((ItemBase) i.get()).addCreativeTabItems(output::accept)))
 							.build());
 
 	public static final Supplier<MenuType<BackpackContainer>> BACKPACK_CONTAINER_TYPE = MENU_TYPES.register("backpack",
-			() -> IMenuTypeExtension.create(BackpackContainer::fromBuffer));
+			() -> PortMenus.create(BackpackContainer::fromBuffer));
 
 	public static final Supplier<MenuType<BackpackSettingsContainerMenu>> SETTINGS_CONTAINER_TYPE = MENU_TYPES.register("settings",
-			() -> IMenuTypeExtension.create(BackpackSettingsContainerMenu::fromBuffer));
+			() -> PortMenus.create(BackpackSettingsContainerMenu::fromBuffer));
 
 	public static final Supplier<EntityType<EverlastingBackpackItemEntity>> EVERLASTING_BACKPACK_ITEM_ENTITY = ENTITY_TYPES.registerEntityType(
 			"everlasting_backpack_item", EverlastingBackpackItemEntity::new, MobCategory.MISC,
@@ -340,28 +331,14 @@ public class ModItems {
 			() -> CopyBackpackDataFunction.CODEC);
 	public static final Supplier<MapCodec<? extends LootItemCondition>> LOOT_ENABLED_CONDITION = LOOT_CONDITION_TYPES.register("loot_enabled",
 			() -> BackpackLootEnabledCondition.CODEC);
-	public static final Supplier<MapCodec<BackpackLootModifierProvider.InjectLootModifier>> INJECT_LOOT = LOOT_MODIFIERS.register("inject_loot",
-			() -> BackpackLootModifierProvider.InjectLootModifier.CODEC);
 
-	private static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES,
-			SophisticatedBackpacks.MOD_ID);
-
-	public static void registerHandlers(IEventBus modBus) {
-		ITEMS.register(modBus);
-		ModDataComponents.register(modBus);
-		CREATIVE_MODE_TABS.register(modBus);
-		MENU_TYPES.register(modBus);
-		ENTITY_TYPES.register(modBus);
-		RECIPE_SERIALIZERS.register(modBus);
-		LOOT_FUNCTION_TYPES.register(modBus);
-		LOOT_CONDITION_TYPES.register(modBus);
-		LOOT_MODIFIERS.register(modBus);
-		ATTACHMENT_TYPES.register(modBus);
-		modBus.addListener(ModItems::registerContainers);
-		modBus.addListener(ModItems::registerCapabilities);
-		if (FMLEnvironment.getDist().isClient()) {
-			ModItemsClient.init(modBus);
-		}
+	public static void register() {
+		// touching this class registers the items, menus, entities, recipe serializers and loot types; the block (entity) types are
+		// registered by ModBlocks, which the backpack items load
+		ModBlocks.register();
+		ModDataComponents.register();
+		registerContainers();
+		registerCapabilities();
 	}
 
 	public static final UpgradeContainerType<PickupUpgradeWrapper, ContentsFilteredUpgradeContainer<PickupUpgradeWrapper>> PICKUP_BASIC_TYPE = new UpgradeContainerType<>(
@@ -435,11 +412,7 @@ public class ModItems {
 	public static final UpgradeContainerType<AlchemyUpgradeWrapper, AlchemyUpgradeContainer> ADVANCED_ALCHEMY_TYPE = new UpgradeContainerType<>(
 			AlchemyUpgradeContainer::new);
 
-	public static void registerContainers(RegisterEvent event) {
-		if (!event.getRegistryKey().equals(Registries.MENU)) {
-			return;
-		}
-
+	public static void registerContainers() {
 		UpgradeContainerRegistry.register(PICKUP_UPGRADE.getId(), PICKUP_BASIC_TYPE);
 		UpgradeContainerRegistry.register(ADVANCED_PICKUP_UPGRADE.getId(), PICKUP_ADVANCED_TYPE);
 		UpgradeContainerRegistry.register(FILTER_UPGRADE.getId(), FilterUpgradeContainer.BASIC_TYPE);
@@ -500,7 +473,8 @@ public class ModItems {
 		CauldronInteractions.WATER.put(NETHERITE_BACKPACK.get(), interaction);
 	}
 
-	private static void registerCapabilities(RegisterCapabilitiesEvent event) {
+	public static void registerCapabilities() {
+		RegisterCapabilitiesEvent event = new RegisterCapabilitiesEvent();
 		event.registerItem(Capabilities.Item.ITEM, (stack, itemAccess) -> {
 			IBackpackWrapper backpackWrapper = getCapabilityWrapper(stack);
 			ItemAccess access = itemAccess == null ? ItemAccess.forStack(stack) : itemAccess;

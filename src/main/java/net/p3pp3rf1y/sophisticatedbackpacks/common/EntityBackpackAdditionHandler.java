@@ -33,12 +33,11 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.p3pp3rf1y.sophisticatedbackpacks.util.EntityPersistentData;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.item.ItemResource;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
@@ -268,20 +267,19 @@ public class EntityBackpackAdditionHandler {
 				.ifPresent(lootTableName -> backpackWrapper.setLoot(lootTableName, lootFactor));
 	}
 
-	static void handleBackpackDrop(LivingDropsEvent event) {
-		if (hasSpawnedBackpack(event.getEntity())) {
-			LivingEntity mob = event.getEntity();
+	public static void handleBackpackDrop(LivingEntity mob, DamageSource source, Collection<ItemEntity> drops) {
+		if (hasSpawnedBackpack(mob)) {
 			ItemStack backpack = mob.getItemBySlot(EquipmentSlot.CHEST);
 			if (!(backpack.getItem() instanceof BackpackItem)) {
 				clearSpawnedBackpackData(mob);
 				return;
 			}
 			Config.Server.EntityBackpackAdditionsConfig additionsConfig = Config.SERVER.entityBackpackAdditions;
-			if (shouldDropBackpack(event, additionsConfig, mob, backpack)) {
-				putJukeboxItemsInContainerAndRemoveStorageUuid(event, backpack);
+			if (shouldDropBackpack(source, additionsConfig, mob, backpack)) {
+				putJukeboxItemsInContainerAndRemoveStorageUuid(mob, backpack);
 
 				ItemEntity backpackEntity = new ItemEntity(mob.level(), mob.getX(), mob.getY(), mob.getZ(), backpack);
-				event.getDrops().add(backpackEntity);
+				drops.add(backpackEntity);
 				mob.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
 				clearSpawnedBackpackData(mob);
 			} else {
@@ -291,15 +289,13 @@ public class EntityBackpackAdditionHandler {
 		}
 	}
 
-	static void handleLivingConversionPre(LivingConversionEvent.Pre event) {
-		if (hasSpawnedBackpack(event.getEntity())) {
-			getOrCreateBackpackEntityData(event.getEntity()).putBoolean(ENTITY_DATA_CONVERTING, true);
+	public static void handleLivingConversionPre(LivingEntity entity) {
+		if (hasSpawnedBackpack(entity)) {
+			getOrCreateBackpackEntityData(entity).putBoolean(ENTITY_DATA_CONVERTING, true);
 		}
 	}
 
-	static void handleLivingConversion(LivingConversionEvent.Post event) {
-		LivingEntity entity = event.getEntity();
-		LivingEntity outcome = event.getOutcome();
+	public static void handleLivingConversion(LivingEntity entity, LivingEntity outcome) {
 		ItemStack backpack = outcome.getItemBySlot(EquipmentSlot.CHEST);
 		if (!hasSpawnedBackpack(entity) || !(backpack.getItem() instanceof BackpackItem)) {
 			return;
@@ -330,12 +326,12 @@ public class EntityBackpackAdditionHandler {
 		outcome.setHealth(Math.min(outcome.getMaxHealth(), outcome.getMaxHealth() * healthRatio));
 	}
 
-	private static void putJukeboxItemsInContainerAndRemoveStorageUuid(LivingDropsEvent event, ItemStack backpack) {
-		if (hasSpawnedJukeboxUpgrade(event.getEntity()) && backpack.getItem() instanceof BackpackItem) {
+	private static void putJukeboxItemsInContainerAndRemoveStorageUuid(LivingEntity mob, ItemStack backpack) {
+		if (hasSpawnedJukeboxUpgrade(mob) && backpack.getItem() instanceof BackpackItem) {
 			List<ItemStack> inventoryItems = new ArrayList<>();
 			IBackpackWrapper backpackwrapper = BackpackWrapper.fromStack(backpack);
 			backpackwrapper.getUpgradeHandler().getTypeWrappers(JukeboxUpgradeItem.TYPE).forEach(wrapper -> {
-				wrapper.stop(event.getEntity());
+				wrapper.stop(mob);
 				try (Transaction tx = Transaction.openRoot()) {
 					InventoryHelper.iterate(wrapper.getDiscInventory(), (slot, resource, amount) -> {
 						if (!resource.isEmpty()) {
@@ -364,17 +360,17 @@ public class EntityBackpackAdditionHandler {
 		}
 	}
 
-	private static boolean shouldDropBackpack(LivingDropsEvent event, Config.Server.EntityBackpackAdditionsConfig additionsConfig, LivingEntity mob,
+	private static boolean shouldDropBackpack(DamageSource source, Config.Server.EntityBackpackAdditionsConfig additionsConfig, LivingEntity mob,
 			ItemStack backpack) {
-		if (!(event.getSource().getEntity() instanceof Player player)) {
+		if (!(source.getEntity() instanceof Player player)) {
 			return false;
 		}
-		if (!additionsConfig.dropToFakePlayers.get() && event.getSource().getEntity() instanceof FakePlayer) {
+		if (!additionsConfig.dropToFakePlayers.get() && source.getEntity() instanceof FakePlayer) {
 			return false;
 		}
 		float lootingChanceMultiplier = dropChanceMultiplier.getOrDefault(backpack.getItem(), 1F);
 		int lootingLevel = player.level().registryAccess().lookup(Registries.ENCHANTMENT)
-				.map(registry -> player.getMainHandItem().getEnchantmentLevel(registry.getOrThrow(Enchantments.LOOTING))).orElse(0);
+				.map(registry -> EnchantmentHelper.getItemEnchantmentLevel(registry.getOrThrow(Enchantments.LOOTING), player.getMainHandItem())).orElse(0);
 		return mob.level().getRandom()
 				.nextFloat() < (additionsConfig.backpackDropChance.get() + lootingLevel * additionsConfig.lootingChanceIncreasePerLevel.get())
 						* lootingChanceMultiplier;
@@ -406,8 +402,7 @@ public class EntityBackpackAdditionHandler {
 		BackpackWrapper.fromStack(stack).removeContentsUuid();
 	}
 
-	public static void onLivingUpdate(EntityTickEvent.Post event) {
-		Entity entity = event.getEntity();
+	public static void onLivingUpdate(Entity entity) {
 		if (entity.level().isClientSide() || entity instanceof Player || !(entity instanceof LivingEntity livingEntity)) {
 			return;
 		}
@@ -463,17 +458,17 @@ public class EntityBackpackAdditionHandler {
 			CompoundTag backpackEntityData = getBackpackEntityData(entity);
 			backpackEntityData.remove(ENTITY_DATA_PENDING_BACKPACK_ADDITION);
 			if (backpackEntityData.isEmpty()) {
-				entity.getPersistentData().remove(ENTITY_DATA_TAG);
+				EntityPersistentData.get(entity).remove(ENTITY_DATA_TAG);
 			}
 		}
 	}
 
 	private static CompoundTag getBackpackEntityData(LivingEntity entity) {
-		return entity.getPersistentData().getCompound(ENTITY_DATA_TAG).orElseGet(CompoundTag::new);
+		return EntityPersistentData.get(entity).getCompound(ENTITY_DATA_TAG).orElseGet(CompoundTag::new);
 	}
 
 	private static CompoundTag getOrCreateBackpackEntityData(LivingEntity entity) {
-		CompoundTag persistentData = entity.getPersistentData();
+		CompoundTag persistentData = EntityPersistentData.get(entity);
 		if (!persistentData.contains(ENTITY_DATA_TAG)) {
 			persistentData.put(ENTITY_DATA_TAG, new CompoundTag());
 		}
@@ -481,7 +476,7 @@ public class EntityBackpackAdditionHandler {
 	}
 
 	private static void copySpawnedBackpackData(LivingEntity entity, LivingEntity outcome) {
-		CompoundTag sourceData = entity.getPersistentData().getCompound(ENTITY_DATA_TAG).orElseGet(CompoundTag::new);
+		CompoundTag sourceData = EntityPersistentData.get(entity).getCompound(ENTITY_DATA_TAG).orElseGet(CompoundTag::new);
 		if (sourceData.isEmpty()) {
 			setSpawnedBackpack(outcome, true);
 			return;
@@ -498,7 +493,7 @@ public class EntityBackpackAdditionHandler {
 	}
 
 	private static void clearSpawnedBackpackData(LivingEntity entity) {
-		entity.getPersistentData().remove(ENTITY_DATA_TAG);
+		EntityPersistentData.get(entity).remove(ENTITY_DATA_TAG);
 	}
 
 	private record BackpackAddition(Item backpackItem, int minDifficulty, List<WeightedElement<Item>> helmetChances,

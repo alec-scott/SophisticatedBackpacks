@@ -6,6 +6,7 @@ public class CompatModIds {
 
 	public static final String BOTANIA = "botania";
 	public static final String CURIOS = "curios";
+	public static final String TRINKETS = "trinkets";
 	public static final String QUARK = "quark";
 	public static final String CHIPPED = "chipped";
 	public static final String SAWMILL = "sawmill";

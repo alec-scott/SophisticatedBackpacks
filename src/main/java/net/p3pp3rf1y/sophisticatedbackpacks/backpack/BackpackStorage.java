@@ -15,11 +15,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
+import net.p3pp3rf1y.sophisticatedcore.port.util.SavedDataTypes;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.SavedDataStorage;
-import net.neoforged.fml.util.thread.SidedThreadGroups;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.p3pp3rf1y.sophisticatedcore.port.server.ServerLifecycleHooks;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedcore.inventory.ContainerContents;
 import net.p3pp3rf1y.sophisticatedcore.util.CodecHelper;
@@ -41,7 +40,7 @@ public class BackpackStorage extends SavedData {
 					.forGetter(storage -> storage.additionalBackpackContents))
 			.apply(builder, BackpackStorage::new));
 	private static final Codec<BackpackStorage> CODEC = Codec.withAlternative(CURRENT_CODEC, CompoundTag.CODEC, BackpackStorage::legacyDeserialize);
-	private static final SavedDataType<BackpackStorage> TYPE = new SavedDataType<>(
+	private static final SavedDataType<BackpackStorage> TYPE = SavedDataTypes.create(
 			Identifier.fromNamespaceAndPath(SophisticatedBackpacks.MOD_ID, "backpack_storage"), BackpackStorage::new, CODEC);
 
 	private final Map<UUID, ContainerContents> backpackContents = new HashMap<>();
@@ -64,7 +63,7 @@ public class BackpackStorage extends SavedData {
 	}
 
 	public static BackpackStorage get() {
-		if (Thread.currentThread().getThreadGroup() == SidedThreadGroups.SERVER) {
+		if (ServerLifecycleHooks.isServerThread()) {
 			MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
 			if (server != null) {
 				ServerLevel overworld = server.getLevel(Level.OVERWORLD);
@@ -109,8 +108,8 @@ public class BackpackStorage extends SavedData {
 		return CURRENT_CODEC.parse(ops, data).result().or(() -> Optional.of(legacyDeserialize(data, ops)));
 	}
 
-	public static void onWorldLoad(LevelEvent.Load evt) {
-		if (evt.getLevel() instanceof ServerLevel serverLevel && serverLevel.dimension() == Level.OVERWORLD) {
+	public static void onWorldLoad(ServerLevel serverLevel) {
+		if (serverLevel.dimension() == Level.OVERWORLD) {
 			SavedDataStorage storage = serverLevel.getDataStorage();
 			if (storage.get(TYPE) == null) {
 				readLegacyStorage(storage, serverLevel.getServer()).ifPresent(legacyStorage -> {
@@ -241,8 +240,8 @@ public class BackpackStorage extends SavedData {
 		return updatedBackpackSettingsFlags.remove(backpackUuid);
 	}
 
-	public static void onClientWorldLoad(LevelEvent.Load evt) {
-		if (evt.getLevel().isClientSide()) {
+	public static void onClientWorldLoad(Level level) {
+		if (level.isClientSide()) {
 			clientStorageCopy.backpackContents.clear();
 			clientStorageCopy.accessLogRecords.clear();
 			clientStorageCopy.additionalBackpackContents.clear();

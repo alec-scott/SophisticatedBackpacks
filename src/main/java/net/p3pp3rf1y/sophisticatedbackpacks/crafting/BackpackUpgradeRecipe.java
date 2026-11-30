@@ -100,13 +100,13 @@ public class BackpackUpgradeRecipe implements CraftingRecipe, IWrapperRecipe<Sha
 	}
 
 	static void prepareInventoryLayout(ItemStack sourceBackpack, ItemStack upgradedBackpack, BackpackItem targetBackpackItem) {
-		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get());
-		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get());
-		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get());
-		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get());
+		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS);
+		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS);
+		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS);
+		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_OPERATION_ID);
 		if (LinkedStorageStackLifecycle.classifyEndpoint(upgradedBackpack) == LinkedStorageEndpointStackState.ENDPOINT) {
 			setSlotNumbers(upgradedBackpack, targetBackpackItem);
-			upgradedBackpack.set(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get(), UUID.randomUUID());
+			upgradedBackpack.set(ModDataComponents.TIER_UPGRADE_OPERATION_ID, UUID.randomUUID());
 			return;
 		}
 
@@ -118,15 +118,15 @@ public class BackpackUpgradeRecipe implements CraftingRecipe, IWrapperRecipe<Sha
 		int targetColumns = InventoryLayout.getEffectiveColumns(targetBackpackItem.getNumberOfSlots(), columnsTaken);
 		setSlotNumbers(upgradedBackpack, targetBackpackItem);
 		if (sourceColumns != targetColumns) {
-			upgradedBackpack.set(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get(), sourceColumns);
-			upgradedBackpack.set(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get(), sourceInventorySlots);
-			upgradedBackpack.set(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get(), sourceUpgradeSlots);
-			upgradedBackpack.set(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get(), UUID.randomUUID());
+			upgradedBackpack.set(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS, sourceColumns);
+			upgradedBackpack.set(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS, sourceInventorySlots);
+			upgradedBackpack.set(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS, sourceUpgradeSlots);
+			upgradedBackpack.set(ModDataComponents.TIER_UPGRADE_OPERATION_ID, UUID.randomUUID());
 		}
 	}
 
 	public static void completeTierUpgrade(ServerLevel level, Player player, ItemStack callbackStack, @Nullable Container inputs) {
-		UUID operationId = callbackStack.get(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get());
+		UUID operationId = callbackStack.get(ModDataComponents.TIER_UPGRADE_OPERATION_ID);
 		if (operationId == null) {
 			return;
 		}
@@ -138,9 +138,9 @@ public class BackpackUpgradeRecipe implements CraftingRecipe, IWrapperRecipe<Sha
 			if (LinkedStorageStackLifecycle.classifyEndpoint(upgradedBackpack) == LinkedStorageEndpointStackState.ENDPOINT) {
 				completeLinkedTierUpgrade(level, upgradedBackpack, inputs);
 			} else {
-				Integer sourceColumns = upgradedBackpack.get(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get());
-				Integer sourceInventorySlots = upgradedBackpack.get(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get());
-				Integer sourceUpgradeSlots = upgradedBackpack.get(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get());
+				Integer sourceColumns = upgradedBackpack.get(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS);
+				Integer sourceInventorySlots = upgradedBackpack.get(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS);
+				Integer sourceUpgradeSlots = upgradedBackpack.get(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS);
 				if (sourceColumns != null && sourceInventorySlots != null && sourceUpgradeSlots != null) {
 					InventoryLayoutTarget target = getTargetInventoryLayout(upgradedBackpack, getColumnsTaken(upgradedBackpack));
 					if (sourceColumns != target.columns()) {
@@ -161,14 +161,14 @@ public class BackpackUpgradeRecipe implements CraftingRecipe, IWrapperRecipe<Sha
 				}
 			}
 		}
-		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get());
-		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get());
-		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get());
-		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get());
-		callbackStack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS.get());
-		callbackStack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS.get());
-		callbackStack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS.get());
-		callbackStack.remove(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get());
+		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS);
+		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS);
+		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS);
+		upgradedBackpack.remove(ModDataComponents.TIER_UPGRADE_OPERATION_ID);
+		callbackStack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_COLUMNS);
+		callbackStack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_INVENTORY_SLOTS);
+		callbackStack.remove(ModDataComponents.TIER_UPGRADE_SOURCE_UPGRADE_SLOTS);
+		callbackStack.remove(ModDataComponents.TIER_UPGRADE_OPERATION_ID);
 	}
 
 	private static void expandInventoryForTierUpgrade(IBackpackWrapper wrapper, ItemStack upgradedBackpack, int targetSlots) {
@@ -183,11 +183,11 @@ public class BackpackUpgradeRecipe implements CraftingRecipe, IWrapperRecipe<Sha
 
 	private static ItemStack findDeliveredStack(Player player, UUID operationId) {
 		ItemStack carried = player.containerMenu.getCarried();
-		if (operationId.equals(carried.get(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get()))) {
+		if (operationId.equals(carried.get(ModDataComponents.TIER_UPGRADE_OPERATION_ID))) {
 			return carried;
 		}
 		for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
-			if (operationId.equals(stack.get(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get()))) {
+			if (operationId.equals(stack.get(ModDataComponents.TIER_UPGRADE_OPERATION_ID))) {
 				return stack;
 			}
 		}
@@ -235,7 +235,7 @@ public class BackpackUpgradeRecipe implements CraftingRecipe, IWrapperRecipe<Sha
 	}
 
 	private static int getColumnsTaken(ItemStack backpack) {
-		return backpack.getOrDefault(ModDataComponents.COLUMNS_TAKEN.get(), 0);
+		return backpack.getOrDefault(ModDataComponents.COLUMNS_TAKEN, 0);
 	}
 
 	private static int getUpgradeSlots(ItemStack backpack, BackpackItem backpackItem) {

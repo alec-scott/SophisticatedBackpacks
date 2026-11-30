@@ -37,10 +37,12 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.loader.api.FabricLoader;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.item.ItemResource;
+import net.p3pp3rf1y.sophisticatedcore.port.menu.PortMenus;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.transaction.Transaction;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.transaction.TransactionContext;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageEndpointAdapter;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageResolver;
@@ -169,7 +171,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 
 	@Override
 	public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
-		if (FMLEnvironment.getDist().isClient()) {
+		if ((FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT)) {
 			return Optional.ofNullable(BackpackItemClient.getTooltipImage(stack));
 		}
 		return Optional.empty();
@@ -179,7 +181,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 	public void onCraftedBy(ItemStack itemStack, Player player) {
 		super.onCraftedBy(itemStack, player);
 		if (player.level() instanceof ServerLevel serverLevel) {
-			if (itemStack.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get())) {
+			if (itemStack.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID)) {
 				if (player.containerMenu instanceof SmithingMenu) {
 					BackpackUpgradeRecipe.completeTierUpgrade(serverLevel, player, itemStack, null);
 				}
@@ -189,7 +191,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		}
 	}
 
-	@Override
+	// NeoForge IItemExtension#hasCustomEntity and #createEntity, called from MixinServerLevel when an item entity is added to the level
 	public boolean hasCustomEntity(ItemStack stack) {
 		return true;
 	}
@@ -200,7 +202,6 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 	}
 
 	@Nullable
-	@Override
 	public Entity createEntity(Level level, Entity entity, ItemStack itemstack) {
 		if (!(entity instanceof ItemEntity itemEntity)) {
 			return null;
@@ -275,7 +276,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 				stopBackpackSounds(placedBackpack, level, pos);
 			}
 
-			SoundType soundtype = placementState.getSoundType(level, pos, player);
+			SoundType soundtype = placementState.getSoundType();
 			level.playSound(player, pos, soundtype.getPlaceSound(), SoundSource.BLOCKS, (soundtype.getVolume() + 1.0F) / 2.0F, soundtype.getPitch() * 0.8F);
 			if (player == null || !player.isCreative()) {
 				blockItemUseContext.getItemInHand().shrink(1);
@@ -322,8 +323,10 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 			String handlerName = hand == InteractionHand.MAIN_HAND ? PlayerInventoryProvider.MAIN_INVENTORY : PlayerInventoryProvider.OFFHAND_INVENTORY;
 			int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().getSelectedSlot() : 0;
 			BackpackContext.Item context = new BackpackContext.Item(handlerName, slot);
-			player.openMenu(new SimpleMenuProvider((w, p, pl) -> new BackpackContainer(w, pl, context), context.getDisplayName(player)),
-					buffer -> context.toBuffer(buffer, player));
+			if (player instanceof ServerPlayer serverPlayer) {
+				PortMenus.openMenu(serverPlayer, new SimpleMenuProvider((w, p, pl) -> new BackpackContainer(w, pl, context), context.getDisplayName(player)),
+						buffer -> context.toBuffer(buffer, player));
+			}
 		}
 		return InteractionResult.SUCCESS.heldItemTransformedTo(stack);
 	}
@@ -333,7 +336,7 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		if (level.isClientSide() || !(entity instanceof Player player) || player.isSpectator() || player.isDeadOrDying()) {
 			return;
 		}
-		if (stack.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID.get())) {
+		if (stack.has(ModDataComponents.TIER_UPGRADE_OPERATION_ID)) {
 			BackpackUpgradeRecipe.completeTierUpgrade(level, player, stack, null);
 		}
 		if (Config.SERVER.nerfsConfig.onlyWornBackpackTriggersUpgrades.get() && slot == null) {
@@ -378,27 +381,18 @@ public class BackpackItem extends ItemBase implements IStashStorageItem {
 		return numberOfUpgradeSlots.getAsInt();
 	}
 
-	@Override
+	// NeoForge IItemExtension#onDroppedByPlayer, called from MixinInventory
 	public boolean onDroppedByPlayer(ItemStack item, Player player) {
 		return !(player.containerMenu instanceof BackpackContainer backpackContainer
 				&& backpackContainer.getVisibleStorageItem().map(visibleStorageItem -> visibleStorageItem == item).orElse(false));
 	}
 
-	@Nullable
-	@Override
-	public EquipmentSlot getEquipmentSlot(ItemStack stack) {
-		return EquipmentSlot.CHEST;
-	}
-
-	@Override
+	// NeoForge IItemExtension#shouldCauseReequipAnimation, called from MixinItemInHandRenderer
 	public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
 		return slotChanged;
 	}
 
-	@Override
-	public boolean makesPiglinsNeutral(ItemStack stack, LivingEntity wearer) {
-		return stack.getItem() == ModItems.GOLD_BACKPACK.get();
-	}
+	// NeoForge IItemExtension#makesPiglinsNeutral: the gold backpack is in the minecraft:piglin_safe_armor item tag (data/minecraft/tags/item)
 
 	@Override
 	public Optional<TooltipComponent> getInventoryTooltip(ItemStack stack) {

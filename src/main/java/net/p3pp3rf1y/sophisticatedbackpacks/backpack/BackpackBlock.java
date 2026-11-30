@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -39,16 +40,16 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.ResourceHandlerUtil;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.fluid.FluidUtil;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.resource.ResourceStack;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.p3pp3rf1y.sophisticatedcore.port.capabilities.Capabilities;
+import net.p3pp3rf1y.sophisticatedcore.port.menu.PortMenus;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.ResourceHandler;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.ResourceHandlerUtil;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.access.ItemAccess;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.fluid.FluidResource;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.fluid.FluidUtil;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.item.ItemResource;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.resource.ResourceStack;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.IBackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.LinkedStorageJukeboxPlaybackAnchors;
@@ -133,15 +134,12 @@ public class BackpackBlock extends Block implements EntityBlock, SimpleWaterlogg
 		WorldHelper.getBlockEntity(level, pos, BackpackBlockEntity.class).ifPresent(BackpackBlockEntity::recheckOpen);
 	}
 
-	@Override
-	public float getExplosionResistance(BlockState state, BlockGetter world, BlockPos pos, Explosion explosion) {
-		if (hasEverlastingUpgrade(world, pos)) {
-			return BEDROCK_RESISTANCE;
-		}
-		return super.getExplosionResistance(state, world, pos, explosion);
+	// NeoForge IBlockExtension#getExplosionResistance and #canEntityDestroy: see MixinExplosionDamageCalculator, MixinWitherBoss and MixinEnderDragon
+	public static float getEverlastingExplosionResistance() {
+		return BEDROCK_RESISTANCE;
 	}
 
-	private boolean hasEverlastingUpgrade(BlockGetter world, BlockPos pos) {
+	public static boolean hasEverlastingUpgrade(BlockGetter world, BlockPos pos) {
 		return WorldHelper.getBlockEntity(world, pos, BackpackBlockEntity.class)
 				.map(be -> !be.getBackpackWrapper().getUpgradeHandler().getTypeWrappers(EverlastingUpgradeItem.TYPE).isEmpty()).orElse(false);
 	}
@@ -189,9 +187,13 @@ public class BackpackBlock extends Block implements EntityBlock, SimpleWaterlogg
 
 		}
 
+		if (!(player instanceof ServerPlayer serverPlayer)) {
+			return InteractionResult.PASS;
+		}
+
 		BackpackContext.Block backpackContext = new BackpackContext.Block(pos);
 
-		player.openMenu(new SimpleMenuProvider((w, p, pl) -> new BackpackContainer(w, pl, backpackContext), getBackpackDisplayName(level, pos)),
+		PortMenus.openMenu(serverPlayer, new SimpleMenuProvider((w, p, pl) -> new BackpackContainer(w, pl, backpackContext), getBackpackDisplayName(level, pos)),
 				buffer -> backpackContext.toBuffer(buffer, player));
 		level.gameEvent(player, GameEvent.CONTAINER_OPEN, pos);
 		return InteractionResult.SUCCESS;
@@ -211,7 +213,7 @@ public class BackpackBlock extends Block implements EntityBlock, SimpleWaterlogg
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
 			BlockHitResult hitResult) {
-		if (!stack.isEmpty() && stack.getCapability(Capabilities.Fluid.ITEM, ItemAccess.forStack(stack)) != null) {
+		if (!stack.isEmpty() && Capabilities.Fluid.ITEM.getCapability(stack, ItemAccess.forStack(stack)) != null) {
 			if (player.hasInfiniteMaterials() && interactWithBackpackFluidHandlerInCreative(level, pos, hitResult.getDirection(), player, stack)) {
 				return InteractionResult.SUCCESS.heldItemTransformedTo(player.getItemInHand(hand));
 			}
@@ -223,7 +225,7 @@ public class BackpackBlock extends Block implements EntityBlock, SimpleWaterlogg
 	}
 
 	private boolean interactWithBackpackFluidHandlerInCreative(Level level, BlockPos pos, Direction side, Player player, ItemStack stack) {
-		ResourceHandler<FluidResource> blockHandler = level.getCapability(Capabilities.Fluid.BLOCK, pos, side);
+		ResourceHandler<FluidResource> blockHandler = Capabilities.Fluid.BLOCK.getCapability(level, pos, side);
 		ResourceHandler<FluidResource> itemHandler = BackpackWrapper.fromStack(stack).getItemFluidHandler().orElse(null);
 		if (blockHandler == null || itemHandler == null) {
 			return false;
@@ -280,40 +282,33 @@ public class BackpackBlock extends Block implements EntityBlock, SimpleWaterlogg
 		BackpackWrapper.fromStack(backpack).getContentsUuid().ifPresent(uuid -> ServerStorageSoundHandler.stopPlayingDisc(level, Vec3.atCenterOf(pos), uuid));
 	}
 
-	public static void playerInteract(PlayerInteractEvent.RightClickBlock event) {
-		Player player = event.getEntity();
-		Level level = player.level();
-		BlockPos pos = event.getPos();
+	public static InteractionResult playerInteract(Player player, Level level, InteractionHand hand, BlockHitResult hitResult) {
+		BlockPos pos = hitResult.getBlockPos();
 
-		if (!player.isShiftKeyDown() || !hasEmptyMainHandAndSomethingInOffhand(player) || didntInteractWithBackpack(event)) {
-			return;
+		if (!player.isShiftKeyDown() || !hasEmptyMainHandAndSomethingInOffhand(player) || didntInteractWithBackpack(level, pos)) {
+			return InteractionResult.PASS;
 		}
 
 		if (level.isClientSide()) {
-			event.setCanceled(true);
-			event.setCancellationResult(InteractionResult.SUCCESS);
-			return;
+			return InteractionResult.SUCCESS;
 		}
 
 		BlockState state = level.getBlockState(pos);
 		if (!(state.getBlock() instanceof BackpackBlock)) {
-			return;
+			return InteractionResult.PASS;
 		}
 
 		if (!hasPermissionsToPickup(player, pos)) {
-			event.setCanceled(true);
-			event.setCancellationResult(InteractionResult.FAIL);
-			return;
+			return InteractionResult.FAIL;
 		}
 
 		putInPlayersHandAndRemove(state, level, pos, player, player.getMainHandItem().isEmpty() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
 
-		event.setCanceled(true);
-		event.setCancellationResult(InteractionResult.SUCCESS);
+		return InteractionResult.SUCCESS;
 	}
 
-	private static boolean didntInteractWithBackpack(PlayerInteractEvent.RightClickBlock event) {
-		return !(event.getLevel().getBlockState(event.getPos()).getBlock() instanceof BackpackBlock);
+	private static boolean didntInteractWithBackpack(Level level, BlockPos pos) {
+		return !(level.getBlockState(pos).getBlock() instanceof BackpackBlock);
 	}
 
 	private static boolean hasEmptyMainHandAndSomethingInOffhand(Player player) {
@@ -326,14 +321,6 @@ public class BackpackBlock extends Block implements EntityBlock, SimpleWaterlogg
 		if (!level.isClientSide() && entity instanceof ItemEntity itemEntity) {
 			WorldHelper.getBlockEntity(level, pos, BackpackBlockEntity.class).ifPresent(be -> tryToPickup(level, itemEntity, be.getBackpackWrapper()));
 		}
-	}
-
-	@Override
-	public boolean canEntityDestroy(BlockState state, BlockGetter world, BlockPos pos, Entity entity) {
-		if (hasEverlastingUpgrade(world, pos)) {
-			return false;
-		}
-		return super.canEntityDestroy(state, world, pos, entity);
 	}
 
 	private void tryToPickup(Level level, ItemEntity itemEntity, IStorageWrapper w) {

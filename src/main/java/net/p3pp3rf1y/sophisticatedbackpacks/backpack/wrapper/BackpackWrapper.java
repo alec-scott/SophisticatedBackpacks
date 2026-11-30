@@ -11,15 +11,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
-import net.neoforged.fml.util.thread.SidedThreadGroups;
-import net.neoforged.neoforge.transfer.ResourceHandler;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.energy.EnergyHandler;
-import net.neoforged.neoforge.transfer.fluid.FluidResource;
-import net.neoforged.neoforge.transfer.item.ItemResource;
-import net.neoforged.neoforge.transfer.transaction.RootCommitJournal;
-import net.neoforged.neoforge.transfer.transaction.Transaction;
-import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+import net.p3pp3rf1y.sophisticatedcore.port.server.ServerLifecycleHooks;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.ResourceHandler;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.access.ItemAccess;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.energy.EnergyHandler;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.fluid.FluidResource;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.item.ItemResource;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.transaction.RootCommitJournal;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.transaction.Transaction;
+import net.p3pp3rf1y.sophisticatedcore.port.transfer.transaction.TransactionContext;
 import net.p3pp3rf1y.sophisticatedbackpacks.Config;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IEnergyHandlerUpgradeWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IFluidHandlerWrapperUpgrade;
@@ -130,7 +130,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 			if (canonicalHost.isPresent()) {
 				return canonicalHost.get();
 			}
-			if (Thread.currentThread().getThreadGroup() == SidedThreadGroups.SERVER) {
+			if (ServerLifecycleHooks.isServerThread()) {
 				throw new IllegalStateException("Failed to resolve linked backpack endpoint");
 			}
 			return Noop.INSTANCE;
@@ -182,7 +182,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 			if (canonicalHost.isPresent()) {
 				return canonicalHost.get();
 			}
-			if (Thread.currentThread().getThreadGroup() == SidedThreadGroups.SERVER) {
+			if (ServerLifecycleHooks.isServerThread()) {
 				throw new IllegalStateException("Failed to resolve linked backpack endpoint");
 			}
 			return Noop.INSTANCE;
@@ -221,7 +221,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 					getBackpackContents(), () -> {
 						markBackpackContentsDirty();
 						getContentsUuid().ifPresent(uuid -> StorageWrapperRepository.invalidateStorageWrapperContents(uuid, this));
-						if (Thread.currentThread().getThreadGroup() == SidedThreadGroups.SERVER) {
+						if (ServerLifecycleHooks.isServerThread()) {
 							inventorySlotChangeHandler.run();
 						}
 					}, StackUpgradeItem.getInventorySlotLimit(this));
@@ -625,13 +625,7 @@ public class BackpackWrapper implements IBackpackWrapper {
 		}
 
 		ItemContainerContents containerItems = backpack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
-		for (int slot = 0; slot < containerItems.getSlots(); slot++) {
-			ItemStack stack = containerItems.getStackInSlot(slot);
-			if (stack.isEmpty()) {
-				continue;
-			}
-			insertOrDropItem.accept(stack);
-		}
+		containerItems.allItemsCopyStream().filter(stack -> !stack.isEmpty()).forEach(insertOrDropItem);
 		backpack.remove(DataComponents.CONTAINER);
 	}
 

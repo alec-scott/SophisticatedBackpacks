@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.block.dispatch.BlockModelRotation;
 import net.minecraft.client.renderer.item.*;
 import net.minecraft.client.renderer.special.NoDataSpecialModelRenderer;
 import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.ResolvableModel;
 import net.minecraft.client.resources.model.ResolvedModel;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.resources.model.geometry.QuadCollection;
@@ -33,6 +34,7 @@ import org.joml.Matrix4fc;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -61,12 +63,15 @@ public class BackpackItemModel implements ItemModel {
 	public void update(ItemStackRenderState stackRenderState, ItemStack stack, ItemModelResolver itemModelResolver, ItemDisplayContext displayContext,
 			@Nullable ClientLevel clientLevel, @Nullable ItemOwner itemOwner, int seed) {
 		stackRenderState.appendModelIdentityElement(this);
-		final int[] tints = new int[this.tints.size()];
+		final int[] tints = new int[Math.max(this.tints.size(), BackpackBlockModel.RIGHT_FLUID_TINT_INDEX + 1)];
+		Arrays.fill(tints, -1);
 		LivingEntity livingEntity = itemOwner != null ? itemOwner.asLivingEntity() : null;
-		for (int j = 0; j < tints.length; j++) {
+		for (int j = 0; j < this.tints.size(); j++) {
 			tints[j] = this.tints.get(j).calculate(stack, clientLevel, livingEntity);
 			stackRenderState.appendModelIdentityElement(tints[j]);
 		}
+		// the tints at the fluid tint indexes are set from the tank contents below (the tints of the item model definition are the main and accent color)
+		setBackpackModelProperties(stack, stackRenderState, tints);
 
 		ItemStackRenderState.LayerRenderState renderLayer = stackRenderState.newLayer();
 		if (stack.hasFoil()) {
@@ -78,10 +83,11 @@ public class BackpackItemModel implements ItemModel {
 			renderLayer.tintLayers().add(tint);
 		}
 
-		setBackpackModelProperties(stack, stackRenderState);
-
 		renderLayer.setExtents(extents);
 		properties.applyToLayer(renderLayer, displayContext);
+		if (displayContext == BackpackBlockModel.WORN && baseModel.getWornTransform() != null) {
+			renderLayer.setItemTransform(baseModel.getWornTransform());
+		}
 		renderLayer.setUsesBlockLight(true);
 		List<BakedQuad> quads = baseModel.getQuads(displayContext);
 		renderLayer.setParticleMaterial(baseModel.particleMaterial());
@@ -108,7 +114,7 @@ public class BackpackItemModel implements ItemModel {
 		renderLayer.setupSpecialModel(specialRenderer, specialRenderer.extractArgument(stack));
 	}
 
-	private void setBackpackModelProperties(ItemStack stack, ItemStackRenderState stackRenderState) {
+	private void setBackpackModelProperties(ItemStack stack, ItemStackRenderState stackRenderState, int[] tints) {
 		if (baseModel instanceof BackpackBlockModel.BlockStateModel backpackModel) {
 			backpackModel.tankRight = false;
 			backpackModel.tankLeft = false;
@@ -123,6 +129,8 @@ public class BackpackItemModel implements ItemModel {
 				if (pos == TankPosition.LEFT) {
 					backpackModel.tankLeft = true;
 					backpackModel.leftTankRenderData = info;
+					tints[BackpackBlockModel.LEFT_FLUID_TINT_INDEX] = info.getFluid().map(BackpackBlockModel::getFluidTint).orElse(-1);
+					stackRenderState.appendModelIdentityElement(tints[BackpackBlockModel.LEFT_FLUID_TINT_INDEX]);
 					stackRenderState.appendModelIdentityElement(TankPosition.LEFT);
 					info.getFluid().ifPresent(fs -> {
 						stackRenderState.appendModelIdentityElement(fs.getFluid());
@@ -132,6 +140,8 @@ public class BackpackItemModel implements ItemModel {
 				} else {
 					backpackModel.tankRight = true;
 					backpackModel.rightTankRenderData = info;
+					tints[BackpackBlockModel.RIGHT_FLUID_TINT_INDEX] = info.getFluid().map(BackpackBlockModel::getFluidTint).orElse(-1);
+					stackRenderState.appendModelIdentityElement(tints[BackpackBlockModel.RIGHT_FLUID_TINT_INDEX]);
 					stackRenderState.appendModelIdentityElement(TankPosition.RIGHT);
 					info.getFluid().ifPresent(fs -> {
 						stackRenderState.appendModelIdentityElement(fs.getFluid());
@@ -186,8 +196,9 @@ public class BackpackItemModel implements ItemModel {
 		}
 
 		@Override
-		public void resolveDependencies(Resolver resolver) {
+		public void resolveDependencies(ResolvableModel.Resolver resolver) {
 			resolver.markDependency(base);
+			BackpackBlockModel.markPartDependencies(resolver);
 		}
 	}
 

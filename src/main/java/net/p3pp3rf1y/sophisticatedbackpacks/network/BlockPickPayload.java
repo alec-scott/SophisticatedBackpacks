@@ -5,7 +5,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.p3pp3rf1y.sophisticatedcore.port.net.IPayloadContext;
 import net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks;
 import net.p3pp3rf1y.sophisticatedbackpacks.api.IBlockPickResponseUpgrade;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackLinkedStorageResolver;
@@ -23,11 +23,15 @@ public record BlockPickPayload(ItemStack filter) implements CustomPacketPayload 
 	}
 
 	public static void handlePayload(BlockPickPayload payload, IPayloadContext context) {
-		Player player = context.player();
+		pickBlock(context.player(), payload.filter);
+	}
+
+	/** Runs the block pick response upgrades of the backpacks of the player; the server side of the NeoForge pick block handling. */
+	public static void pickBlock(Player player, ItemStack filter) {
 		PlayerInventoryProvider.get().runOnBackpacks(player, (backpack, inventoryHandlerName, identifier, slot) -> {
 			IBackpackWrapper wrapper = BackpackLinkedStorageResolver.resolveForGlobalUpgradeProcessing(player.level(), backpack);
 			for (IBlockPickResponseUpgrade upgrade : wrapper.getUpgradeHandler().getWrappersThatImplement(IBlockPickResponseUpgrade.class)) {
-				if (upgrade.pickBlock(player, payload.filter)) {
+				if (upgrade.pickBlock(player, filter)) {
 					return true;
 				}
 			}

@@ -75,8 +75,7 @@ public record BackpackTierUpgradeDisplayRecipe(Identifier id, RecipeHolder<Craft
 		copyComponent(from, to, ModCoreDataComponents.NUMBER_OF_UPGRADE_SLOTS);
 	}
 
-	private static <T> void copyComponent(ItemStack from, ItemStack to, Supplier<DataComponentType<T>> componentSupplier) {
-		DataComponentType<T> component = componentSupplier.get();
+	private static <T> void copyComponent(ItemStack from, ItemStack to, DataComponentType<T> component) {
 		T value = from.get(component);
 		if (value != null) {
 			to.set(component, value);

@@ -31,5 +31,5 @@
     "sophisticatedcore": ">=${sc_version}",
     "java": ">=25"
   },
-  "suggests": { "jei": "*", "roughlyenoughitems": "*", "trinkets": "*", "trashslot": "*" }
+  "suggests": { "jei": "*", "roughlyenoughitems": "*", "trinkets": "*", "trashslot": "*", "sawmill": "*" }
 }

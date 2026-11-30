@@ -22,6 +22,8 @@
   },
   "client": [
     "client.MixinClientLevel",
-    "client.MixinClientPacketListener"
+    "client.MixinClientPacketListener",
+    "client.MixinItemInHandRenderer",
+    "client.MixinLivingEntityRenderer"
   ]
 }

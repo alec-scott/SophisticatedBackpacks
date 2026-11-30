@@ -47,7 +47,7 @@ sourceSets {
             ['BackpackBlockLootSubProvider', 'BackpackBlockStateModelBuilder', 'BackpackInjectLootSubProvider', 'BackpackLootModifierProvider',
              'BackpackLootTableProvider', 'BackpackModelProvider', 'BackpackRecipeProvider', 'DataGenerators', 'ItemTagProvider'].each { exclude "$dataPkg/${it}.java" }
             // Compat packages without a Fabric 26.1.2 build (see PORTING-26.1.md)
-            ext.disabledCompats = ['botania', 'chipped', 'sawmill']
+            ext.disabledCompats = ['botania', 'chipped']
             disabledCompats.each { exclude "net/p3pp3rf1y/sophisticatedbackpacks/compat/$it/**" }
         }
     }
@@ -72,6 +72,11 @@ dependencies {
     // Trinkets in the dev runtime (the back slot compat is exercised there)
     localRuntime "eu.pb4:trinkets:${trinkets_version}"
     compileOnly "maven.modrinth:trashslot:${trash_slot_version}"
+    compileOnly "maven.modrinth:universal-sawmill:${sawmill_version}"
+    compileOnly "maven.modrinth:moonlight:${moonlight_version}"
+    // Sawmill and Moonlight in the dev runtime (the Sawmill compat is exercised there)
+    localRuntime "maven.modrinth:universal-sawmill:${sawmill_version}"
+    localRuntime "maven.modrinth:moonlight:${moonlight_version}"
 
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 }

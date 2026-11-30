@@ -13,6 +13,9 @@ repositories {
     }
     mavenCentral()
     maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://maven.nucleoid.xyz/releases'; content { includeGroup 'eu.pb4' } }
+    maven { url = 'https://maven.shedaniel.me/'; content { includeGroup 'me.shedaniel'; includeGroup 'me.shedaniel.cloth'; includeGroup 'dev.architectury' } }
+    maven { url = 'https://maven.blamejared.com/'; content { includeGroup 'mezz.jei' } }
     maven { url = 'https://raw.githubusercontent.com/Fuzss/modresources/main/maven/' }
     exclusiveContent {
         forRepository {
@@ -37,6 +40,16 @@ loom {
 sourceSets {
     main {
         resources.srcDir 'src/generated/resources'
+        java {
+            // Datagen is not run on Fabric; the committed src/generated/resources are used. See PORTING-26.1.md.
+            // Only the providers are excluded: CopyBackpackDataFunction and BackpackLootEnabledCondition are runtime classes.
+            def dataPkg = 'net/p3pp3rf1y/sophisticatedbackpacks/data'
+            ['BackpackBlockLootSubProvider', 'BackpackBlockStateModelBuilder', 'BackpackInjectLootSubProvider', 'BackpackLootModifierProvider',
+             'BackpackLootTableProvider', 'BackpackModelProvider', 'BackpackRecipeProvider', 'DataGenerators', 'ItemTagProvider'].each { exclude "$dataPkg/${it}.java" }
+            // Compat packages without a Fabric 26.1.2 build (see PORTING-26.1.md)
+            ext.disabledCompats = ['botania', 'chipped', 'sawmill']
+            disabledCompats.each { exclude "net/p3pp3rf1y/sophisticatedbackpacks/compat/$it/**" }
+        }
     }
 }
 
@@ -49,7 +62,16 @@ dependencies {
     implementation "net.p3pp3rf1y:sophisticatedcore:${sc_version}"
 
     // Optional compat
-    compileOnly "maven.modrinth:jei:${jei_version}"
+    compileOnly("mezz.jei:jei-${jei_minecraft_version}-fabric:${jei_version}") { transitive = false }
+    compileOnly("me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}") { transitive = false }
+    compileOnly("me.shedaniel.cloth:basic-math:0.6.1") { transitive = false }
+    compileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_version}") { transitive = false }
+    compileOnly("me.shedaniel:RoughlyEnoughItems-default-plugin-fabric:${rei_version}") { transitive = false }
+    compileOnly("dev.architectury:architectury-fabric:${architectury_version}") { transitive = false }
+    compileOnly "eu.pb4:trinkets:${trinkets_version}"
+    // Trinkets in the dev runtime (the back slot compat is exercised there)
+    localRuntime "eu.pb4:trinkets:${trinkets_version}"
+    compileOnly "maven.modrinth:trashslot:${trash_slot_version}"
 
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 }
@@ -97,3 +119,9 @@ publishing {
         }
     }
 }
+
+// src/test is the upstream NeoForge test suite (JUnit/Mockito against NeoForge types, which are not on the classpath). It is kept but not
+// compiled or run; see PORTING-26.1.md.
+tasks.named('compileTestJava') { enabled = false }
+tasks.named('processTestResources') { enabled = false }
+tasks.named('test') { enabled = false }

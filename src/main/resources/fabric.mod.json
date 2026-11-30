@@ -14,7 +14,10 @@
   "environment": "*",
   "entrypoints": {
     "main": ["net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacks"],
-    "client": ["net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacksClient"]
+    "client": ["net.p3pp3rf1y.sophisticatedbackpacks.SophisticatedBackpacksClient"],
+    "jei_mod_plugin": ["net.p3pp3rf1y.sophisticatedbackpacks.compat.recipeviewers.jei.BackpackJeiPlugin"],
+    "rei_client": ["net.p3pp3rf1y.sophisticatedbackpacks.compat.recipeviewers.rei.BackpackReiClientPlugin"],
+    "rei_common": ["net.p3pp3rf1y.sophisticatedbackpacks.compat.recipeviewers.rei.BackpackReiCommonPlugin"]
   },
   "accessWidener": "sophisticatedbackpacks.accesswidener",
   "mixins": [
@@ -28,5 +31,5 @@
     "sophisticatedcore": ">=${sc_version}",
     "java": ">=25"
   },
-  "suggests": { "jei": "*", "trinkets": "*" }
+  "suggests": { "jei": "*", "roughlyenoughitems": "*", "trinkets": "*", "trashslot": "*" }
 }

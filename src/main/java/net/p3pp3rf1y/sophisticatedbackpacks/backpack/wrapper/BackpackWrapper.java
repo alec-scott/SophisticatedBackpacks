@@ -898,7 +898,8 @@ public class BackpackWrapper implements IBackpackWrapper {
 		}
 
 		private void exchangeOnRootCommit(MutableBackpackDelegate<?> mutableDelegate, TransactionContext tx) {
-			new RootCommitJournal(() -> exchangeBackpackStack(mutableDelegate)).updateSnapshots(tx);
+			// Fabric forbids opening a root transaction while the outer one is closing, so the exchange waits until it has closed
+			new RootCommitJournal(() -> Transaction.runAfterRootClose(() -> exchangeBackpackStack(mutableDelegate))).updateSnapshots(tx);
 		}
 
 		private boolean exchange(MutableBackpackDelegate<?> mutableDelegate, TransactionContext tx) {

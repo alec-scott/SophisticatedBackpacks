@@ -1,5 +1,6 @@
 package net.p3pp3rf1y.sophisticatedbackpacks.init;
 
+import net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -339,6 +340,12 @@ public class ModItems {
 		ModDataComponents.register();
 		registerContainers();
 		registerCapabilities();
+		// Fabric only sends recipes of opted-in serializers to clients (NeoForge sends crafting and smithing recipes, which JEI / REI and the
+		// client recipe helpers need). The opt-in has to happen before the recipes load: Fabric indexes them by serializer when the recipe map is built.
+		RecipeSynchronization.synchronizeRecipeSerializer(BackpackDyeRecipe.SERIALIZER);
+		RecipeSynchronization.synchronizeRecipeSerializer(BackpackUpgradeRecipe.SERIALIZER);
+		RecipeSynchronization.synchronizeRecipeSerializer(SmithingBackpackUpgradeRecipe.SERIALIZER);
+		RecipeSynchronization.synchronizeRecipeSerializer(BasicBackpackRecipe.SERIALIZER);
 	}
 
 	public static final UpgradeContainerType<PickupUpgradeWrapper, ContentsFilteredUpgradeContainer<PickupUpgradeWrapper>> PICKUP_BASIC_TYPE = new UpgradeContainerType<>(
